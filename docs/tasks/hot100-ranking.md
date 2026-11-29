@@ -461,20 +461,23 @@ Phải nói rõ với khách hàng trước khi bán gói đầu tiên dựa tr�
 
 > **Tin nằm ngoài top 100 chung vẫn lên được bảng đã lọc.** Đó chính là điểm của luật này. Một tin xếp hạng 400 toàn sàn vẫn có thể là tin tốt nhất của ngành Y tế, và nó phải đứng số 1 khi lọc ngành Y tế.
 
-**MỖI LÚC CHỈ MỘT NHÓM LỌC.** Bốn nhóm — theo nghề · theo khu vực · theo học vấn · theo quy mô công ty — là **tab loại trừ nhau**, giống Saramin KR.
+**CHỈ TAB ĐANG MỞ MỚI LỌC.** Bốn tab — theo nghề · theo khu vực · theo học vấn · theo quy mô công ty — giống Saramin KR.
 
 | Câu hỏi | Quy tắc |
 |---|---|
-| Chọn được mấy nhóm cùng lúc | **Đúng một.** Chọn giá trị ở nhóm khác thì nhóm đang chọn **tự bỏ** |
-| Trong một nhóm chọn được mấy giá trị | **Đúng một.** Không chọn nhiều ngành cùng lúc |
-| Không chọn gì | Nhóm ở trạng thái "toàn bộ" — đó là bảng chính |
-| Nút kinh nghiệm | **Độc lập, không thuộc bốn nhóm.** Luôn bật một trong hai và **cộng dồn** với nhóm đang chọn |
+| Tab nào đang lọc | **Chỉ tab đang mở.** Ba tab còn lại luôn ở **"Tất cả"** |
+| Chuyển sang tab khác | Tab vừa rời **trở về "Tất cả"**. Lựa chọn cũ **không được giữ lại** |
+| Quay lại tab cũ | Nó đang ở "Tất cả", phải chọn lại từ đầu |
+| Trong một tab chọn được mấy giá trị | **Đúng một.** Không chọn nhiều ngành cùng lúc |
+| Nút kinh nghiệm | **Độc lập, không phải một trong bốn tab.** Luôn bật một trong hai và **cộng dồn** với tab đang lọc |
 
-Nên một bảng đã lọc luôn là: **một giá trị của một nhóm × một trong hai nút kinh nghiệm**. Không bao giờ có "ngành IT ở Hà Nội".
+Nên một bảng đã lọc luôn là: **một giá trị của một tab × một trong hai nút kinh nghiệm**. Không bao giờ có "ngành IT ở Hà Nội".
 
-> **Vì sao không cho ghép nhóm.** Ghép hai nhóm là bắt đầu rơi vào vùng mà thị trường không đủ tin: "IT × Cần Thơ × cao đẳng" có thể chỉ còn vài tin, và lúc đó luật *luôn đủ 100 dòng* không giữ được nữa. Một nhóm một lúc giữ cho mỗi bảng còn đủ rộng để lấp 100 dòng. Ai cần lọc sâu hơn thì dùng trang tìm kiếm, đó mới là chỗ của nó.
+> **Chỗ dễ làm sai: nhớ lại lựa chọn cũ.** Đừng lưu giá trị của tab vừa rời để khôi phục khi người dùng quay lại. Tab rời đi là về "Tất cả", hết. Nhớ lại thì sinh ra trạng thái người dùng không thấy, và lần sau họ quay lại tab đó sẽ gặp một bộ lọc họ không nhớ đã bật.
 
-> **Cần đối chiếu với build.** Requirement ghi "giữ nguyên 4 nhóm lọc đang chạy"; nếu build hiện cho phép bấm hai nhóm cùng lúc thì đây là điểm phải sửa, không phải điểm giữ nguyên.
+> **Vì sao không cho ghép tab.** Ghép hai tab là bắt đầu rơi vào vùng mà thị trường không đủ tin: "IT × Cần Thơ × cao đẳng" có thể chỉ còn vài tin, và lúc đó luật *luôn đủ 100 dòng* không giữ được nữa. Một tab một lúc giữ cho mỗi bảng còn đủ rộng để lấp 100 dòng. Ai cần lọc sâu hơn thì dùng trang tìm kiếm, đó mới là chỗ của nó.
+
+> **Cần đối chiếu với build.** Requirement ghi "giữ nguyên 4 nhóm lọc đang chạy"; nếu build hiện cho phép bấm hai tab cùng lúc, hoặc nhớ lại lựa chọn của tab cũ, thì đây là điểm phải sửa chứ không phải điểm giữ nguyên.
 
 > **Tải nặng hơn trước.** Mỗi lần bấm lọc là một lượt chọn 100 tin kèm bước giãn công ty, không phải lọc trên dữ liệu đã có. Cần đo và cân nhắc cache theo bộ lọc nếu chậm.
 ---
@@ -583,9 +586,10 @@ Hệ quả nếu **không gói nào khai nhịp**:
 - [ ] Tin không nằm trong top 100 chung vẫn lên được bảng đã lọc khi nó thuộc nhóm đã lọc
 - [ ] Không chèn tin **không khớp bộ lọc** vào cho đủ 100 dòng
 - [ ] Luật 10% áp trên chính bảng đã lọc: không công ty nào quá 10 tin, không 10 dòng liên tiếp nào có 2 tin cùng công ty
-- [ ] **Chọn giá trị ở nhóm lọc khác thì nhóm đang chọn tự bỏ** — không bao giờ có hai nhóm cùng bật
-- [ ] Trong một nhóm chỉ chọn được một giá trị
-- [ ] Nút kinh nghiệm vẫn bật song song với nhóm đang chọn, không bị bỏ theo
+- [ ] **Chuyển tab thì tab vừa rời trở về "Tất cả"** — không bao giờ có hai tab cùng lọc
+- [ ] **Quay lại tab cũ thì nó ở "Tất cả"**, không khôi phục lựa chọn trước đó
+- [ ] Trong một tab chỉ chọn được một giá trị
+- [ ] Nút kinh nghiệm vẫn bật song song với tab đang lọc, không bị reset theo
 - [ ] Tác vụ 0h lỗi → trang vẫn hiển thị bảng hôm trước, không trắng
 
 **Dòng Gợi ý**
@@ -635,7 +639,7 @@ Hệ quả nếu **không gói nào khai nhịp**:
 
 ## 8. Câu hỏi cần BA trả lời trước khi bắt tay
 
-**Đã chốt, không cần hỏi lại:** trọng số và điểm số chuyển thành ô cấu hình trong admin (không có "lộ trình" nào cả) · bộ 1 / 3 / 5 giữ làm mặc định · luật "new chỉ hiện một lần" CÓ áp · giữ nguyên 4 nhóm lọc đang chạy · nhãn Gợi ý gắn theo tương tác chứ không theo gói · **danh sách đã lọc giữ nguyên cách xếp hiện nay** (bậc gói rồi auto-refresh, không dùng điểm, mũi tên "–" toàn bộ) · **HOT100 KHÔNG phải trang chỉ dành cho tin trả phí** — bỏ lọc placement, làm theo requirement (phần 3.1) · **bước A gom 101 tin**, tin Gợi ý được nhấc ra nên bảng đánh số vẫn đủ 100 · **đúng 1 dòng Gợi ý** · **nút lọc kinh nghiệm KHÔNG có trạng thái "tất cả"** · **câu hỏi SEO khách giao lại cho bên mình quyết** (phần 3.12) · **câu chữ mới cho chú thích dấu "?"** đã có, nằm ở phần 3.8 · **luật 10%** — trần 10%/thấp nhất 1 tin ở bước A, và **1 tin/công ty trong mỗi 10 dòng liên tiếp** ở cuối bước C, hạ dần khi thiếu công ty (chốt 29/11, thay cho "không đứng cạnh nhau" của 23/11, vốn vẫn cho phép xen kẽ) · **mỗi bộ lọc là một bảng 100 dòng riêng**, chọn lại từ đầu và đánh số lại từ 1, và **mỗi lúc chỉ một trong bốn nhóm lọc** được bật (chốt 29/11, mục 3.13) · **sửa tiêu chí nghiệm thu `w = 0`** theo đề xuất của dev, khách trả lời "ok" trên SRM-1708 ngày 20/11 · **giữ hai bước và giữ `w = 0,1`** — chấm điểm một lượt trên toàn bộ tin, và `w = 1`, đều đã cân nhắc và bác ngày 20/11.
+**Đã chốt, không cần hỏi lại:** trọng số và điểm số chuyển thành ô cấu hình trong admin (không có "lộ trình" nào cả) · bộ 1 / 3 / 5 giữ làm mặc định · luật "new chỉ hiện một lần" CÓ áp · giữ nguyên 4 nhóm lọc đang chạy · nhãn Gợi ý gắn theo tương tác chứ không theo gói · **danh sách đã lọc giữ nguyên cách xếp hiện nay** (bậc gói rồi auto-refresh, không dùng điểm, mũi tên "–" toàn bộ) · **HOT100 KHÔNG phải trang chỉ dành cho tin trả phí** — bỏ lọc placement, làm theo requirement (phần 3.1) · **bước A gom 101 tin**, tin Gợi ý được nhấc ra nên bảng đánh số vẫn đủ 100 · **đúng 1 dòng Gợi ý** · **nút lọc kinh nghiệm KHÔNG có trạng thái "tất cả"** · **câu hỏi SEO khách giao lại cho bên mình quyết** (phần 3.12) · **câu chữ mới cho chú thích dấu "?"** đã có, nằm ở phần 3.8 · **luật 10%** — trần 10%/thấp nhất 1 tin ở bước A, và **1 tin/công ty trong mỗi 10 dòng liên tiếp** ở cuối bước C, hạ dần khi thiếu công ty (chốt 29/11, thay cho "không đứng cạnh nhau" của 23/11, vốn vẫn cho phép xen kẽ) · **mỗi bộ lọc là một bảng 100 dòng riêng**, chọn lại từ đầu và đánh số lại từ 1, và **chỉ tab đang mở mới lọc, tab rời đi trở về "Tất cả"** (chốt 29/11, mục 3.13) · **sửa tiêu chí nghiệm thu `w = 0`** theo đề xuất của dev, khách trả lời "ok" trên SRM-1708 ngày 20/11 · **giữ hai bước và giữ `w = 0,1`** — chấm điểm một lượt trên toàn bộ tin, và `w = 1`, đều đã cân nhắc và bác ngày 20/11.
 
 **Còn lại:**
 
