@@ -36,7 +36,7 @@ TOÀN BỘ TIN TRONG HỆ THỐNG
    [B] XẾP THEO TƯƠNG TÁC  B1 điểm thô → B2 xếp hạng, xử lý bằng điểm
         │                  thứ tự sau bước này = HẠNG THEO TƯƠNG TÁC
    [C] TRỘN                C1 vị trí = 0,9 × hạng theo gói + 0,1 × hạng theo tương tác
-        │                  C2 giãn công ty: tin cùng công ty không đứng cạnh nhau
+        │                  C2 giãn công ty: 1 tin / công ty trong mỗi 10 dòng liên tiếp
         │
    [D] MŨI TÊN & LƯU LẠI   so với hôm qua → lưu bảng → xử lý lỗi
 ```
@@ -134,7 +134,7 @@ vị trí = ((1 − w) × hạng theo gói) + (w × hạng theo tương tác)
 
 Sắp **tăng dần**, số nhỏ hơn đứng trước. Bằng nhau thì hạng theo gói nhỏ hơn đứng trước.
 
-Sau khi có thứ tự này còn **một bước cuối: giãn công ty** — xem mục 3.3. Bước đó chỉ đẩy tin cùng công ty ra khỏi hai dòng liền nhau, không xáo trộn gì thêm.
+Sau khi có thứ tự này còn **một bước cuối: giãn công ty** — xem mục 3.3. Bước đó giữ cho mỗi công ty nhiều nhất 1 tin trong bất kỳ 10 dòng liên tiếp nào, không xáo trộn gì thêm.
 
 **VÍ DỤ 3/3 — trộn hai hạng lại.** Hai cột hạng dưới đây **đọc thẳng từ ví dụ 1 và ví dụ 2**, không phải số chọn đại:
 
@@ -219,30 +219,43 @@ Tác vụ lỗi ở bất kỳ bước nào → **giữ nguyên bảng hôm trư
 | **Build** | Áp sau khi đã có danh sách, trong `TopCompaniesOrder.arrange` |
 | **Cần làm** | Áp ngay ở bước A3, trước khi cắt lấy 101 tin, kèm bước bù A4 |
 
-### 3.3 GIỮ quy tắc giãn công ty, và thêm điều kiện nới luật
+### 3.3 Luật 10% — trần, khoảng cách, và bậc thang khi thiếu công ty
 
-> **ĐỔI QUYẾT ĐỊNH 23/11/2026.** Phần này trước đây ghi *gỡ hẳn phần giãn công ty*. Khách chốt lại: HOT 100 áp **đúng luật 10% như các section trên ba trang Jobs**, đủ cả ba vế. Mọi chỗ khác trong tài liệu nói hai tin cùng công ty được đứng liền kề đều đã sửa theo.
+> **ĐỔI LẦN HAI, 29/11/2026.** Ngày 23/11 phần này ghi *"tin cùng công ty không đứng cạnh nhau"*. Luật đó quá yếu: nó chỉ cấm khoảng cách bằng 0, nên **MB · X · MB · X · MB vẫn hợp lệ** — trong 10 dòng khách chưa đăng nhập nhìn thấy thì đó là 5 tin cùng một công ty. Khách chốt lại ngày 29/11 sau khi xem bảng thật trên production.
 
 | | |
 |---|---|
-| **Build** | `TopCompaniesOrder.arrange` có cả hai phần: đếm giới hạn, và xáo trộn để hai tin liền kề không cùng công ty |
-| **Cần làm** | Giữ cả hai phần. Phần đếm chuyển lên A3 theo mục 3.2; phần giãn chạy ở cuối bước C, trên bảng đã xếp theo điểm |
+| **Build 29/11** | Chưa chạy cả luật cũ. Trên production MB giữ **8/10 dòng đầu**; vị trí 1–4 ở bảng không lọc và 1–5 ở bảng `experienced` là tin cùng công ty đứng liền nhau |
+| **Cần làm** | Trần giữ ở bước A3. Phần xếp chỗ chạy ở cuối bước C theo luật dưới đây |
 
-**Luật 10% — ba vế, áp đủ:**
+**Hai mục, một con số:**
 
-| Vế | Nội dung |
+| Mục | Luật |
 |---|---|
-| **1 — Trần** | Trong số tin cùng hiện một lúc, mỗi công ty nhiều nhất **10%**, thấp nhất **1 tin**. Bảng 100 dòng nên trần là **10 tin** |
-| **2 — Giãn** | Tin của cùng một công ty **không đứng cạnh nhau** |
-| **3 — Nới** | Không đủ công ty khác để xen vào thì **bỏ luật, hiện hết**. Không bỏ tin nào ra và không để bảng thiếu dòng |
+| **1 — Trần**, ở bước A3 | Mỗi công ty nhiều nhất **10% số dòng của bảng**, thấp nhất 1 tin. Bảng 100 dòng nên trần là **10 tin** |
+| **2 — Khoảng cách**, cuối bước C | **Mỗi công ty nhiều nhất 1 tin trong bất kỳ 10 dòng liên tiếp nào** |
 
-> **Vế 2 làm vị trí lệch khỏi thứ tự điểm — đây là cái giá, không phải lỗi.** Bước C cho ra một thứ tự chính xác theo điểm. Hai tin cùng công ty rơi vào hai dòng liền nhau thì phải đẩy một tin đi, nên vị trí hiển thị không còn trùng khít với thứ tự điểm.
+> **Con số 10 ở mục 2 không phải số mới.** Nó là 100 dòng chia cho 10 tin — nghịch đảo của trần 10% ở mục 1. Sau này hạ trần xuống 5% thì khoảng cách tự thành 20 dòng, không phải sửa hai chỗ.
 
-> **Cách làm: đẩy xuống, KHÔNG xáo ngẫu nhiên.** Duyệt bảng từ trên xuống theo thứ tự điểm. Tin nào rơi ngay dưới một tin cùng công ty thì đổi chỗ với tin hợp lệ gần nhất phía dưới. Giữ nguyên thứ tự điểm ở mọi chỗ không vi phạm. Build đang xáo ngẫu nhiên — **cách đó không dùng được ở đây**: bảng này có số thứ tự và mũi tên, nên chạy lại trên cùng dữ liệu phải ra **đúng cùng một bảng**.
+**Khi không đủ công ty khác:** hạ khoảng cách dần — 9, 8, 7… — lấy **khoảng cách lớn nhất còn giữ được cho cả bảng**. Chỉ khi khoảng cách 1 cũng không giữ nổi mới chấp nhận hai tin cùng công ty đứng cạnh nhau. **Bảng luôn đủ dòng:** không bỏ tin nào ra, không để trống dòng nào.
 
-> **Mũi tên tính trên vị trí SAU khi giãn**, tức vị trí người đọc nhìn thấy, không phải thứ tự điểm trước khi giãn. Nếu không thì mũi tên nói về một bảng không ai thấy.
+Khoảng cách dùng cho bảng hôm đó:
 
-> **Vế 3 là lý do không được dựng luật này thành điều kiện cứng.** Bảng phải luôn đủ dòng. Khi hàng chỉ còn một hai công ty thì giãn tới đâu hay tới đó, rồi hiện hết phần còn lại theo thứ tự điểm.
+```
+khoảng cách = min(10, (số dòng − 1) ÷ (số tin của công ty nhiều tin nhất − 1))
+```
+
+làm tròn xuống, thấp nhất 1. Mọi công ty chỉ có 1 tin thì bỏ qua bước này.
+
+> **DỰNG BẢNG, KHÔNG SỬA BẢNG.** Duyệt từ dòng 1 tới dòng cuối. Mỗi dòng lấy tin có **điểm tốt nhất trong số các tin mà công ty của nó chưa xuất hiện trong khoảng cách vừa tính**. Không tin nào hợp lệ thì lấy tin điểm tốt nhất còn lại.
+>
+> Không duyệt bảng rồi đổi chỗ chữa cháy — cách đó không bảo đảm tìm ra cách xếp hợp lệ ngay cả khi có. Và **không xáo ngẫu nhiên**: bảng này có số thứ tự và mũi tên, nên chạy lại trên cùng dữ liệu phải ra **đúng cùng một bảng**.
+
+> **Mũi tên tính trên vị trí SAU khi giãn**, tức vị trí người đọc nhìn thấy, không phải thứ tự điểm trước khi giãn.
+
+> **Áp cho MỌI bảng, kể cả bảng đã lọc theo kinh nghiệm.** Ngày 29/11 cả ba bảng trên production — không lọc, `entry`, `experienced` — đều cho cùng một hình, nên không được chỉ sửa bảng chính.
+
+> **Cái giá, nói thẳng:** thứ tự theo điểm bị bẻ mạnh hơn luật cũ. Tin tốt thứ hai của một công ty rơi từ dòng 2 xuống khoảng dòng 11. Đổi lại, đầu bảng thành *"tin tốt nhất của 10 công ty tốt nhất"* thay vì *"8 tin tốt nhất của một công ty"* — và đó đúng là 10 dòng mà khách chưa đăng nhập nhìn thấy.
 
 ### 3.4 Đổi khoá sắp xếp vị trí
 
@@ -502,8 +515,11 @@ Hệ quả nếu **không gói nào khai nhịp**:
 - [ ] Công thức dùng **vị trí 1…100**, không dùng `product.display_order`. Kiểm bằng cách: đặt `w = 1` (thuần tương tác) thì bảng phải xếp đúng theo thứ hạng tương tác — nếu vẫn gần giống thứ tự theo gói thì đã nhét nhầm số
 - [ ] Không hai tin nào có cùng hạng theo gói — thứ tự ở bước A luôn là duy nhất
 - [ ] Khi cả 100 tin cùng hạng tương tác, thứ tự hiển thị trùng khớp hoàn toàn với hạng theo gói
-- [ ] Hai tin cùng công ty **không đứng cạnh nhau**, khi hàng còn đủ công ty khác để xen vào
-- [ ] Khi gần như chỉ còn một công ty, bảng **hiện hết** và chấp nhận hai tin cùng công ty đứng cạnh nhau — không bỏ tin nào và không để thiếu dòng
+- [ ] Không có 10 dòng liên tiếp nào chứa 2 tin của cùng một công ty, khi hàng còn đủ công ty khác
+- [ ] Kiểm riêng **10 dòng đầu**: nhiều nhất 1 tin mỗi công ty — đây là khung khách chưa đăng nhập nhìn thấy
+- [ ] Khi thiếu công ty, khoảng cách hạ xuống mức lớn nhất còn giữ được, không rơi thẳng về đứng cạnh nhau
+- [ ] Bảng vẫn đủ dòng trong mọi trường hợp — không bỏ tin nào và không để thiếu dòng
+- [ ] Luật áp cho **cả bảng đã lọc kinh nghiệm**, không chỉ bảng chính
 - [ ] Chạy lại tác vụ trên cùng dữ liệu cho ra **đúng cùng một bảng** — phần giãn không được dùng ngẫu nhiên
 - [ ] Mũi tên tính trên vị trí sau khi giãn, không phải thứ tự điểm trước khi giãn
 - [ ] Tin đăng hôm nay nằm ở nửa trên của bảng, không rơi xuống đáy
@@ -572,7 +588,7 @@ Hệ quả nếu **không gói nào khai nhịp**:
 
 ## 8. Câu hỏi cần BA trả lời trước khi bắt tay
 
-**Đã chốt, không cần hỏi lại:** trọng số và điểm số chuyển thành ô cấu hình trong admin (không có "lộ trình" nào cả) · bộ 1 / 3 / 5 giữ làm mặc định · luật "new chỉ hiện một lần" CÓ áp · giữ nguyên 4 nhóm lọc đang chạy · nhãn Gợi ý gắn theo tương tác chứ không theo gói · **danh sách đã lọc giữ nguyên cách xếp hiện nay** (bậc gói rồi auto-refresh, không dùng điểm, mũi tên "–" toàn bộ) · **HOT100 KHÔNG phải trang chỉ dành cho tin trả phí** — bỏ lọc placement, làm theo requirement (phần 3.1) · **bước A gom 101 tin**, tin Gợi ý được nhấc ra nên bảng đánh số vẫn đủ 100 · **đúng 1 dòng Gợi ý** · **nút lọc kinh nghiệm KHÔNG có trạng thái "tất cả"** · **câu hỏi SEO khách giao lại cho bên mình quyết** (phần 3.12) · **câu chữ mới cho chú thích dấu "?"** đã có, nằm ở phần 3.8 · **luật 10% ba vế** — trần 10%/thấp nhất 1 tin, không đứng cạnh nhau, thiếu công ty thì nới ra và hiện hết (chốt 23/11, thay cho quyết định bỏ giãn công ty) · **sửa tiêu chí nghiệm thu `w = 0`** theo đề xuất của dev, khách trả lời "ok" trên SRM-1708 ngày 20/11 · **giữ hai bước và giữ `w = 0,1`** — chấm điểm một lượt trên toàn bộ tin, và `w = 1`, đều đã cân nhắc và bác ngày 20/11.
+**Đã chốt, không cần hỏi lại:** trọng số và điểm số chuyển thành ô cấu hình trong admin (không có "lộ trình" nào cả) · bộ 1 / 3 / 5 giữ làm mặc định · luật "new chỉ hiện một lần" CÓ áp · giữ nguyên 4 nhóm lọc đang chạy · nhãn Gợi ý gắn theo tương tác chứ không theo gói · **danh sách đã lọc giữ nguyên cách xếp hiện nay** (bậc gói rồi auto-refresh, không dùng điểm, mũi tên "–" toàn bộ) · **HOT100 KHÔNG phải trang chỉ dành cho tin trả phí** — bỏ lọc placement, làm theo requirement (phần 3.1) · **bước A gom 101 tin**, tin Gợi ý được nhấc ra nên bảng đánh số vẫn đủ 100 · **đúng 1 dòng Gợi ý** · **nút lọc kinh nghiệm KHÔNG có trạng thái "tất cả"** · **câu hỏi SEO khách giao lại cho bên mình quyết** (phần 3.12) · **câu chữ mới cho chú thích dấu "?"** đã có, nằm ở phần 3.8 · **luật 10%** — trần 10%/thấp nhất 1 tin ở bước A, và **1 tin/công ty trong mỗi 10 dòng liên tiếp** ở cuối bước C, hạ dần khi thiếu công ty (chốt 29/11, thay cho "không đứng cạnh nhau" của 23/11, vốn vẫn cho phép xen kẽ) · **sửa tiêu chí nghiệm thu `w = 0`** theo đề xuất của dev, khách trả lời "ok" trên SRM-1708 ngày 20/11 · **giữ hai bước và giữ `w = 0,1`** — chấm điểm một lượt trên toàn bộ tin, và `w = 1`, đều đã cân nhắc và bác ngày 20/11.
 
 **Còn lại:**
 
@@ -590,7 +606,7 @@ Hệ quả nếu **không gói nào khai nhịp**:
 |---|---|
 | Khoá sắp xếp hiện tại | `PgFtsSearchAdapter.ORDER_TIER_THEN_REFRESHED` |
 | Lọc theo placement cần bỏ | `PgFtsSearchAdapter.BOARD_BAND_PREDICATE`, `JOB_LIST_TRENDING_PLACEMENT_ID` |
-| Giới hạn + giãn công ty | `TopCompaniesOrder.arrange` — giữ cả hai phần, nhưng phần giãn phải đổi từ xáo ngẫu nhiên sang đẩy xuống theo thứ tự điểm (mục 3.3) |
+| Giới hạn + giãn công ty | `TopCompaniesOrder.arrange` — giữ phần đếm; phần giãn viết lại thành dựng bảng theo khoảng cách 10 dòng, bỏ xáo ngẫu nhiên (mục 3.3) |
 | Định nghĩa section | `JobBoardSection.TRENDING_LATEST` |
 | Thứ hạng hôm qua | `Hot100RankService`, `Hot100RankSnapshotJob`, V818 |
 | Dữ liệu theo ngày | `job_daily_snapshot` (V541), `scrap`, `job_application` |
