@@ -629,7 +629,7 @@ Hệ quả nếu **không gói nào khai nhịp**:
 
 ## 7. Ngoài phạm vi
 
-- Bộ lọc 4 nhóm trên trang — giữ nguyên hoàn toàn
+- Bốn tab lọc giữ nguyên về mặt giao diện; cách chúng chọn tin và cách chuyển tab thì ĐỔI — xem mục 3.13
 - Nội dung thẻ tin, màn hình rỗng — giữ nguyên
 - Nhãn "Gợi ý" gắn theo gói — **đã loại**, khách chốt gắn theo tương tác (phần 3.9)
 - Nhãn "TOP100 theo ngành nghề" như Saramin KR — không làm đợt này
