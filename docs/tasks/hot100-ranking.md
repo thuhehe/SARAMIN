@@ -175,7 +175,7 @@ Tác vụ lỗi ở bất kỳ bước nào → **giữ nguyên bảng hôm trư
 | Tình huống | Hệ thống làm gì |
 |---|---|
 | Mở trang bình thường | Trả bảng đã chốt lúc 0h, không tính lại |
-| Bấm bộ lọc | Truy vấn mới trên toàn bộ tin hợp lệ, sắp theo bậc gói rồi thời điểm làm mới, tối đa 100 tin. **Không dùng điểm** |
+| Bấm bộ lọc | Truy vấn mới trên toàn bộ tin hợp lệ khớp bộ lọc, sắp theo bậc gói rồi thời điểm làm mới, **lấy đủ 100 tin**, đánh số lại từ 1. **Không dùng điểm** — xem mục 3.13 |
 | Đang áp bộ lọc | Cột tăng/giảm hiển thị "–" mọi dòng |
 
 ---
@@ -196,7 +196,7 @@ Tác vụ lỗi ở bất kỳ bước nào → **giữ nguyên bảng hôm trư
 
 ---
 
-## 3. MƯỜI HAI ĐIỂM CẦN THAY ĐỔI
+## 3. MƯỜI BA ĐIỂM CẦN THAY ĐỔI
 
 ### 3.1 Bỏ lọc theo placement
 
@@ -438,6 +438,30 @@ Nếu phải chọn nhanh thì **hướng 1 là hướng duy nhất vừa cho Go
 
 Phải nói rõ với khách hàng trước khi bán gói đầu tiên dựa trên ranh giới này.
 
+### 3.13 Mỗi bộ lọc là một bảng 100 dòng của riêng nó
+
+> **CHỐT 29/11/2026**, theo cách Saramin KR đang làm.
+
+| | |
+|---|---|
+| **Hiểu sai dễ gặp** | Lọc = lấy bảng 100 tin rồi bỏ bớt tin không khớp. Làm thế thì lọc một ngành hẹp ra 3 dòng |
+| **Đúng** | Lọc = **chọn lại từ đầu** trong toàn bộ tin hợp lệ khớp bộ lọc, lấy **đủ 100 tin**, đánh số lại **từ 1** |
+
+| Câu hỏi | Quy tắc |
+|---|---|
+| Bao nhiêu dòng | **Luôn đủ 100**, trừ khi thị trường không có đủ 100 tin khớp bộ lọc |
+| Khi không đủ | Hiển thị đúng số tin có. **Không** chèn tin không khớp bộ lọc cho đủ dòng |
+| Đánh số | Lại **từ 1**. Tin đứng đầu danh sách đã lọc là số 1, không giữ vị trí nó có ở bảng chính |
+| Thứ tự | Bậc gói rồi thời điểm làm mới, **không dùng điểm tương tác** — giữ nguyên như đang chốt |
+| Luật 10% | **Có áp**, và đếm trên chính bảng đã lọc: 100 dòng thì trần 10 tin, khoảng cách 10 dòng (mục 3.3) |
+| Mũi tên | **"–" mọi dòng**, không đổi |
+| Khách chưa đăng nhập | 10 dòng đầu **của bảng đã lọc** (mục 3.12) |
+
+> **Vì sao luôn đủ 100.** Trang tên là HOT 100. Lọc sang một ngành rồi còn 7 dòng thì người đọc kết luận ngành đó chỉ có 7 việc làm, trong khi thật ra là bảng đã bị cắt. Bộ lọc phải trả lời *"100 tin nổi bật NHẤT TRONG ngành này"*, không phải *"những tin thuộc ngành này trong 100 tin nổi bật chung"*.
+
+> **Tin nằm ngoài top 100 chung vẫn lên được bảng đã lọc.** Đó chính là điểm của luật này. Một tin xếp hạng 400 toàn sàn vẫn có thể là tin tốt nhất của ngành Y tế, và nó phải đứng số 1 khi lọc ngành Y tế.
+
+> **Tải nặng hơn trước.** Mỗi lần bấm lọc là một lượt chọn 100 tin kèm bước giãn công ty, không phải lọc trên dữ liệu đã có. Cần đo và cân nhắc cache theo bộ lọc nếu chậm.
 ---
 
 ## 4. Kiểm thử bằng dữ liệu quá khứ trên production
@@ -539,6 +563,11 @@ Hệ quả nếu **không gói nào khai nhịp**:
 **Bộ lọc và lỗi**
 - [ ] Áp bộ lọc bất kỳ → cột tăng/giảm "–" mọi dòng
 - [ ] Danh sách đã lọc vẫn xếp theo bậc gói rồi thời điểm làm mới
+- [ ] **Lọc một ngành hẹp vẫn ra đủ 100 dòng**, không phải vài dòng còn lại của bảng chính
+- [ ] Bảng đã lọc **đánh số lại từ 1**
+- [ ] Tin không nằm trong top 100 chung vẫn lên được bảng đã lọc khi nó thuộc nhóm đã lọc
+- [ ] Không chèn tin **không khớp bộ lọc** vào cho đủ 100 dòng
+- [ ] Luật 10% áp trên chính bảng đã lọc: không công ty nào quá 10 tin, không 10 dòng liên tiếp nào có 2 tin cùng công ty
 - [ ] Tác vụ 0h lỗi → trang vẫn hiển thị bảng hôm trước, không trắng
 
 **Dòng Gợi ý**
@@ -588,7 +617,7 @@ Hệ quả nếu **không gói nào khai nhịp**:
 
 ## 8. Câu hỏi cần BA trả lời trước khi bắt tay
 
-**Đã chốt, không cần hỏi lại:** trọng số và điểm số chuyển thành ô cấu hình trong admin (không có "lộ trình" nào cả) · bộ 1 / 3 / 5 giữ làm mặc định · luật "new chỉ hiện một lần" CÓ áp · giữ nguyên 4 nhóm lọc đang chạy · nhãn Gợi ý gắn theo tương tác chứ không theo gói · **danh sách đã lọc giữ nguyên cách xếp hiện nay** (bậc gói rồi auto-refresh, không dùng điểm, mũi tên "–" toàn bộ) · **HOT100 KHÔNG phải trang chỉ dành cho tin trả phí** — bỏ lọc placement, làm theo requirement (phần 3.1) · **bước A gom 101 tin**, tin Gợi ý được nhấc ra nên bảng đánh số vẫn đủ 100 · **đúng 1 dòng Gợi ý** · **nút lọc kinh nghiệm KHÔNG có trạng thái "tất cả"** · **câu hỏi SEO khách giao lại cho bên mình quyết** (phần 3.12) · **câu chữ mới cho chú thích dấu "?"** đã có, nằm ở phần 3.8 · **luật 10%** — trần 10%/thấp nhất 1 tin ở bước A, và **1 tin/công ty trong mỗi 10 dòng liên tiếp** ở cuối bước C, hạ dần khi thiếu công ty (chốt 29/11, thay cho "không đứng cạnh nhau" của 23/11, vốn vẫn cho phép xen kẽ) · **sửa tiêu chí nghiệm thu `w = 0`** theo đề xuất của dev, khách trả lời "ok" trên SRM-1708 ngày 20/11 · **giữ hai bước và giữ `w = 0,1`** — chấm điểm một lượt trên toàn bộ tin, và `w = 1`, đều đã cân nhắc và bác ngày 20/11.
+**Đã chốt, không cần hỏi lại:** trọng số và điểm số chuyển thành ô cấu hình trong admin (không có "lộ trình" nào cả) · bộ 1 / 3 / 5 giữ làm mặc định · luật "new chỉ hiện một lần" CÓ áp · giữ nguyên 4 nhóm lọc đang chạy · nhãn Gợi ý gắn theo tương tác chứ không theo gói · **danh sách đã lọc giữ nguyên cách xếp hiện nay** (bậc gói rồi auto-refresh, không dùng điểm, mũi tên "–" toàn bộ) · **HOT100 KHÔNG phải trang chỉ dành cho tin trả phí** — bỏ lọc placement, làm theo requirement (phần 3.1) · **bước A gom 101 tin**, tin Gợi ý được nhấc ra nên bảng đánh số vẫn đủ 100 · **đúng 1 dòng Gợi ý** · **nút lọc kinh nghiệm KHÔNG có trạng thái "tất cả"** · **câu hỏi SEO khách giao lại cho bên mình quyết** (phần 3.12) · **câu chữ mới cho chú thích dấu "?"** đã có, nằm ở phần 3.8 · **luật 10%** — trần 10%/thấp nhất 1 tin ở bước A, và **1 tin/công ty trong mỗi 10 dòng liên tiếp** ở cuối bước C, hạ dần khi thiếu công ty (chốt 29/11, thay cho "không đứng cạnh nhau" của 23/11, vốn vẫn cho phép xen kẽ) · **mỗi bộ lọc là một bảng 100 dòng riêng**, chọn lại từ đầu và đánh số lại từ 1 (chốt 29/11, mục 3.13) · **sửa tiêu chí nghiệm thu `w = 0`** theo đề xuất của dev, khách trả lời "ok" trên SRM-1708 ngày 20/11 · **giữ hai bước và giữ `w = 0,1`** — chấm điểm một lượt trên toàn bộ tin, và `w = 1`, đều đã cân nhắc và bác ngày 20/11.
 
 **Còn lại:**
 
