@@ -179,7 +179,7 @@ export const companyUser: BuildModule = {
                   ],
       },
       items: [
-        'SINCE 07/12/2026 THE COMPANY EDITS SECTIONS 1–8 TOO — on its own Company information management → tab “Company information on job posting” (Companies → Company information (company site)). Same record, same limits; HQ keeps editing it. Search tags, Short descriptions and Publish / Unpublish stay HQ-only.',
+        'SINCE 07/12/2026 THE COMPANY EDITS SECTIONS 1–8 TOO — on its own Company information management → tab “Company page” (Companies → Company information (company site)). Same record, same limits; HQ keeps editing it. Search tags, Short descriptions and Publish / Unpublish stay HQ-only.',
         'FIVE THINGS GATE PUBLISHING and no more: logo, display name, industry, at least one office, and the Vietnamese introduction. They are listed as pass/fail chips above the form, so "why can I not publish" is answered before it is asked. Every other section is optional BY DESIGN.',
         'AN EMPTY OPTIONAL SECTION HIDES ITS CARD on the live page — it never renders as a blank panel. Each section in the editor says so on its own status pill ("Trống — ẩn"), because an operator who does not know this fills sections defensively with filler.',
         'EIGHT SECTIONS, NOT ELEVEN. Câu chuyện, Đội ngũ lãnh đạo and Thông tin thêm are dropped — all three are marked hidden in the Figma, so they are not part of the page being built. Anything they carried that is genuinely needed (website, business lines) lives on the company record already.',
@@ -1087,9 +1087,9 @@ export const companyUser: BuildModule = {
     /* ── Company information (company site) ──────────────────────────────────
        The employer's own "Company information management" page, split into
        THREE tabs on Saramin KR's 기업정보 관리 pattern (agreed 07/12/2026 in
-       #saramin_testing, Thu + tran.nguyen): Legal info (locked once Verified) ·
-       Company info (editable at any time) · Company information on job posting
-       (the Admin Company page sections 1–8, opened to the company). Replaces the
+       #saramin_testing, Thu + tran.nguyen): Legal & tax (locked once Verified) ·
+       Company details (editable at any time) · Company page (the Admin Company
+       page sections 1–8, opened to the company). Tab names fixed the same day. Replaces the
        09/09/2026 two-state page, where Verified froze everything. */
     {
       name: 'Company information (company site)',
@@ -1097,7 +1097,7 @@ export const companyUser: BuildModule = {
       slug: 'company-information-companies',
       scope: ['BE', 'FE', 'UI'],
       notes:
-        'Three tabs, KR style: **Legal info** (legal name VI/EN · tax code · invoice address + Enterprise Registration Documents) locks once the company is Verified · **Company info** (industry · size · country · website · email · phone) stays editable · **Company information on job posting** is the Admin Company page sections 1–8, which the company now edits itself. One record each — no copies.',
+        'Three tabs, KR style: **Legal & tax** (legal name VI/EN · tax code · invoice address + Enterprise Registration Documents) locks once the company is Verified · **Company details** (industry · size · country · website · email · phone) stays editable · **Company page** is the Admin Company page sections 1–8, which the company now edits itself. One record each — no copies.',
       ready: true,
       detail: {
         refDocs: [
@@ -1105,16 +1105,16 @@ export const companyUser: BuildModule = {
             label: 'Figma — Company info · 3 tabs (Dev)',
             href: 'https://www.figma.com/design/ljutPxIbZWjbmpaZfSyeBN/Saramin?node-id=8809-24362',
             meta: 'Figma page · 5 frames + dev notes',
-            note: 'Tab 1 Legal info (Unverified · Verified) · Tab 2 Company info · Tab 3 Company information on job posting · Logo Register / Edit dialog. Yellow panels beside each frame are the dev notes.',
+            note: 'Tab 1 Legal & tax (Unverified · Verified) · Tab 2 Company details · Tab 3 Company page · Logo Register / Edit dialog. Yellow panels beside each frame are the dev notes.',
           },
           {
-            label: 'Figma — Tab 1 · Legal info (Unverified / Verified)',
+            label: 'Figma — Tab 1 · Legal & tax (Unverified / Verified)',
             href: 'https://www.figma.com/design/ljutPxIbZWjbmpaZfSyeBN/Saramin?node-id=8810-24362',
             meta: 'Figma frame · 1890 wide',
             note: 'Editable form while Unverified; the Verified frame (8810-24562) shows the same four rows as text with a lock, a green contact banner, and the documents read-only.',
           },
           {
-            label: 'Figma — Tab 3 · Company information on job posting',
+            label: 'Figma — Tab 3 · Company page',
             href: 'https://www.figma.com/design/ljutPxIbZWjbmpaZfSyeBN/Saramin?node-id=8813-24437',
             meta: 'Figma frame · 1890 wide',
             note: 'Eight numbered sections in Admin order; the logo row and the speech bubble over the tab are taken from Saramin KR (공고 내 기업정보).',
@@ -1127,21 +1127,21 @@ export const companyUser: BuildModule = {
           },
         ],
         description:
-          'The company site’s **Company information management** page, in three tabs laid out like Saramin Korea’s 기업정보 관리 (three boxed tabs, a speech bubble above the active one saying what the tab is for, a label / value table, a big centred Save). Each tab owns a different kind of data and therefore a different editing rule:\n\n**1 · Legal info** — what prints on quotations, contracts and VAT invoices: legal name (Vietnamese), legal name (English), tax code (MST), invoice address, plus the Enterprise Registration Documents that lead to verification. Editable until Saramin verifies the company, **locked after**.\n\n**2 · Company info** — the company’s basic profile: industry, company size, country, website, company email, company phone. **Editable at any time**, also after verification.\n\n**3 · Company information on job posting** — the eight sections HQ already edits in Admin → CRM → Company → Company page (logo, company at a glance, highlights, company vision, videos, photos, benefits, company image source). The company now edits the **same record** itself, **at any time**. What jobseekers see on the company page and in job postings comes from here.',
+          'The company site’s **Company information management** page, in three tabs laid out like Saramin Korea’s 기업정보 관리 (three boxed tabs, a speech bubble above the active one saying what the tab is for, a label / value table, a big centred Save). Each tab owns a different kind of data and therefore a different editing rule:\n\n**1 · Legal & tax** — what prints on quotations, contracts and VAT invoices: legal name (Vietnamese), legal name (English), tax code (MST), invoice address, plus the Enterprise Registration Documents that lead to verification. Editable until Saramin verifies the company, **locked after**.\n\n**2 · Company details** — the company’s basic profile: industry, company size, country, website, company email, company phone. **Editable at any time**, also after verification.\n\n**3 · Company page** — the eight sections HQ already edits in Admin → CRM → Company → Company page (logo, company at a glance, highlights, company vision, videos, photos, benefits, company image source). The company now edits the **same record** itself, **at any time**. What jobseekers see on the company page and in job postings comes from here.',
         userStory:
           'As a company user with “Edit company information”, I want to keep our profile and our company page up to date myself — logo, photos, benefits, contact details — without waiting for Saramin, while the legal details that print on our invoices stay frozen once Saramin has verified them.',
         keyPoints: [
           {
-            vi: 'BA TAB theo Saramin KR: Legal info · Company info · Company information on job posting. Mỗi tab Lưu riêng phần của mình.',
-            en: 'THREE TABS, Saramin KR style: Legal info · Company info · Company information on job posting. Each tab saves only its own fields.',
+            vi: 'BA TAB theo Saramin KR: Legal & tax (Pháp lý & thuế) · Company details (Thông tin chung) · Company page (Trang công ty). Mỗi tab Lưu riêng phần của mình.',
+            en: 'THREE TABS, Saramin KR style: Legal & tax · Company details · Company page. Each tab saves only its own fields.',
           },
           {
-            vi: 'Legal info (tên pháp lý VI/EN · MST · địa chỉ xuất hóa đơn) KHÓA sau khi công ty Verified — muốn đổi thì liên hệ Saramin.',
-            en: 'Legal info (legal name VI/EN · tax code · invoice address) LOCKS once the company is Verified — changes go through Saramin.',
+            vi: 'Legal & tax (tên pháp lý VI/EN · MST · địa chỉ xuất hóa đơn) KHÓA sau khi công ty Verified — muốn đổi thì liên hệ Saramin.',
+            en: 'Legal & tax (legal name VI/EN · tax code · invoice address) LOCKS once the company is Verified — changes go through Saramin.',
           },
           {
-            vi: 'Company info và Company information on job posting LUÔN sửa được (kể cả đã Verified) với user có quyền Edit company information.',
-            en: 'Company info and Company information on job posting are ALWAYS editable (Verified included) for a user holding “Edit company information”.',
+            vi: 'Company details và Company page LUÔN sửa được (kể cả đã Verified) với user có quyền Edit company information.',
+            en: 'Company details and Company page are ALWAYS editable (Verified included) for a user holding “Edit company information”.',
           },
           {
             vi: 'Tab 3 là CÙNG bản ghi Company page mà Admin sửa — không có bản sao, không có hàng chờ duyệt. Search tags, Short descriptions và Publish vẫn chỉ Admin.',
@@ -1155,19 +1155,20 @@ export const companyUser: BuildModule = {
             table: {
               cols: ['Tab', 'Fields', 'Same record as (Admin)', 'Editable'],
               rows: [
-                ['**1 · Legal info**', '★ Legal name (Vietnamese) · ★ Legal name (English) · ★ Tax code (MST) · ★ Invoice address — then Enterprise Registration Documents', 'CRM → Company → Overview (name · nameEn · mst · addr) and the Enterprise Registration Documents card', 'Until Verified. **Locked after** — contact Saramin'],
-                ['**2 · Company info**', '★ Industry · Company size · Country · Website · Company email · Company phone (in that order)', 'CRM → Company → Overview (industryId · companySizeId · countryId · website · companyEmail · phone)', '**Always**'],
-                ['**3 · Company information on job posting**', '1 Logo · 2 Company at a glance · 3 Highlights · 4 Company vision · 5 Videos · 6 Photos · 7 Benefits · 8 Company image source', 'CRM → Company → Company page, sections 1–8', '**Always**'],
+                ['**1 · Legal & tax**', '★ Legal name (Vietnamese) · ★ Legal name (English) · ★ Tax code (MST) · ★ Invoice address — then Enterprise Registration Documents', 'CRM → Company → Overview (name · nameEn · mst · addr) and the Enterprise Registration Documents card', 'Until Verified. **Locked after** — contact Saramin'],
+                ['**2 · Company details**', '★ Industry · Company size · Country · Website · Company email · Company phone (in that order)', 'CRM → Company → Overview (industryId · companySizeId · countryId · website · companyEmail · phone)', '**Always**'],
+                ['**3 · Company page**', '1 Logo · 2 Company at a glance · 3 Highlights · 4 Company vision · 5 Videos · 6 Photos · 7 Benefits · 8 Company image source', 'CRM → Company → Company page, sections 1–8', '**Always**'],
               ],
             },
             items: [
+              'TAB NAMES (EN / VI): Legal & tax / Pháp lý & thuế · Company details / Thông tin chung · Company page / Trang công ty. Chosen 07/12/2026 over the first working names (Legal info · Company info · Company information on job posting): tabs 2 and 3 no longer both start “Company info…”, tab 1 names what verification checks (legal name, tax code), and “Company page” is the name Admin already uses for the same record, so HQ and the customer call it the same thing.',
               'ORDER OF TAB 2: what the company IS (industry · size · country) before how to REACH it (website · email · phone).',
               'NO LONGER ON THIS PAGE: Company type (Vietnamese / foreign company), Display name, Province / City. Founded date moves to Tab 3 → Company at a glance → Founded on — it is the same column (company.founded_date). See open questions.',
               'A speech bubble above the ACTIVE tab says what that tab is for (KR 말풍선, with ✕). Tab 3’s text: “This information is shown to jobseekers on your job postings and your company page.”',
             ],
           },
           {
-            label: 'Tab 1 · Legal info — locked once Verified',
+            label: 'Tab 1 · Legal & tax — locked once Verified',
             text: 'Four fields, all required, that print on quotations, contracts and VAT invoices. While the company is Unverified or Waiting to verify they are a form (no separate Edit button, KR style); once Verified they are plain text, each with a lock and “Locked after verification”, and a green banner gives the verified date and how to reach Saramin.',
             table: {
               cols: ['', 'Unverified · Waiting to verify', 'Verified'],
@@ -1183,7 +1184,7 @@ export const companyUser: BuildModule = {
             ],
           },
           {
-            label: 'Tab 2 · Company info — editable at any time',
+            label: 'Tab 2 · Company details — editable at any time',
             text: 'Six fields describing the company. Industry is required (it is one of the Company page publish conditions); the other five are optional and validated like Admin (email, phone and URL formats). Verification does not lock this tab — that is the change from the 09/09/2026 page.',
             items: [
               'Selects use the same master-data lists as the Admin Overview form.',
@@ -1191,7 +1192,7 @@ export const companyUser: BuildModule = {
             ],
           },
           {
-            label: 'Tab 3 · Company information on job posting — the Admin Company page, opened to the company',
+            label: 'Tab 3 · Company page — the Admin Company page, opened to the company',
             text: 'The eight sections of Admin → CRM → Company → Company page, in the same order, with the same rules and the same record. The company edits them at any time; HQ keeps editing them too, and both sides see one set of data. Laid out as KR’s 공고 내 기업정보: numbered sections, each a label / value table; the logo row is KR’s (preview · hint · Register / Edit).',
             table: {
               cols: ['#', 'Section', 'Rule (same as Admin)'],
@@ -1215,7 +1216,7 @@ export const companyUser: BuildModule = {
           {
             label: 'Saving, tabs and who can do what',
             items: [
-              'Tab in the URL: ?tab=legal | company | job-posting; default legal.',
+              'Tab in the URL: ?tab=legal | details | page; default legal.',
               'Each tab has its own Cancel / Save and writes only its own fields. Switching tab or leaving the page with unsaved changes asks first.',
               'Writes need the “Edit company information” permission (company:update). Without it every tab is read-only and shows no Save — the server checks the permission on every write.',
               'The bubble’s ✕ hides it for that user on that browser.',
@@ -1227,7 +1228,7 @@ export const companyUser: BuildModule = {
             group: 'Page chrome',
             items: [
               { name: 'title', type: 'text', notes: '“Company information management” + company display name + verification tag (Verified · Waiting to verify · Unverified)' },
-              { name: 'tabs', type: 'enum', notes: 'Legal info · Company info · Company information on job posting — three equal boxed tabs, active = blue border and text (KR)' },
+              { name: 'tabs', type: 'enum', notes: 'Legal & tax · Company details · Company page (VI: Pháp lý & thuế · Thông tin chung · Trang công ty) — three equal boxed tabs, active = blue border and text (KR)' },
               { name: 'bubble', type: 'text + ✕', notes: 'above the active tab; one sentence per tab saying what it is for' },
               { name: 'notes box', type: 'static “※” list', notes: 'per tab, above or below the buttons' },
               { name: 'buttons', type: 'action', notes: '{{btn:Cancel}} · {{btn:Save}}, centred, 200 × 60' },
@@ -1282,7 +1283,7 @@ export const companyUser: BuildModule = {
           notes: 'Three tabs, three existing stores, no new table. The only new surface is the company-scoped API for the Company page (Tab 3).',
         },
         acceptance: [
-          'An Unverified company with “Edit company information” edits and saves the four Legal info fields; a duplicate MST shows the error under the field.',
+          'An Unverified company with “Edit company information” edits and saves the four Legal & tax fields; a duplicate MST shows the error under the field.',
           'After Verify, Tab 1 shows the four values as text with a lock and the green banner; a direct write to those fields is refused (409).',
           'The same Verified company still saves Industry, Company size, Country, Website, Company email and Company phone on Tab 2.',
           'A change saved on Tab 3 (e.g. a new photo) appears in Admin → Company page on reload, and an Admin change appears on Tab 3 — one record.',
