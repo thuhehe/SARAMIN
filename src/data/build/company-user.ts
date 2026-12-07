@@ -1097,7 +1097,7 @@ export const companyUser: BuildModule = {
       slug: 'company-information-companies',
       scope: ['BE', 'FE', 'UI'],
       notes:
-        'Three tabs, KR style: **Legal & tax** (legal name VI/EN · tax code · invoice address + Enterprise Registration Documents) locks once the company is Verified · **Company details** (industry · size · country · website · email · phone) stays editable · **Company page** is the Admin Company page sections 1–8, which the company now edits itself. One record each — no copies.',
+        'Three tabs, KR style: **Legal & tax** (legal name VI/EN · tax code · invoice address + Enterprise Registration Documents) locks once the company is Verified · **Company details** (short name VI/EN · industry · size · country · city · website · email · phone) stays editable · **Company page** is the Admin Company page sections 1–8, which the company now edits itself. One record each — no copies.',
       ready: true,
       detail: {
         refDocs: [
@@ -1127,7 +1127,7 @@ export const companyUser: BuildModule = {
           },
         ],
         description:
-          'The company site’s **Company information management** page, in three tabs laid out like Saramin Korea’s 기업정보 관리 (three boxed tabs, a speech bubble above the active one saying what the tab is for, a label / value table, a big centred Save). Each tab owns a different kind of data and therefore a different editing rule:\n\n**1 · Legal & tax** — what prints on quotations, contracts and VAT invoices: legal name (Vietnamese), legal name (English), tax code (MST), invoice address, plus the Enterprise Registration Documents that lead to verification. Editable until Saramin verifies the company, **locked after**.\n\n**2 · Company details** — the company’s basic profile: industry, company size, country, website, company email, company phone. **Editable at any time**, also after verification.\n\n**3 · Company page** — the eight sections HQ already edits in Admin → CRM → Company → Company page (logo, company at a glance, highlights, company vision, videos, photos, benefits, company image source). The company now edits the **same record** itself, **at any time**. What jobseekers see on the company page and in job postings comes from here.',
+          'The company site’s **Company information management** page, in three tabs laid out like Saramin Korea’s 기업정보 관리 (three boxed tabs, a speech bubble above the active one saying what the tab is for, a label / value table, a big centred Save). Each tab owns a different kind of data and therefore a different editing rule:\n\n**1 · Legal & tax** — what prints on quotations, contracts and VAT invoices: legal name (Vietnamese), legal name (English), tax code (MST), invoice address, plus the Enterprise Registration Documents that lead to verification. Editable until Saramin verifies the company, **locked after**.\n\n**2 · Company details** — the company’s basic profile: short name (Vietnamese / English), industry, company size, country, city, website, company email, company phone. **Editable at any time**, also after verification.\n\n**3 · Company page** — the eight sections HQ already edits in Admin → CRM → Company → Company page (logo, company at a glance, highlights, company vision, videos, photos, benefits, company image source). The company now edits the **same record** itself, **at any time**. What jobseekers see on the company page and in job postings comes from here.',
         userStory:
           'As a company user with “Edit company information”, I want to keep our profile and our company page up to date myself — logo, photos, benefits, contact details — without waiting for Saramin, while the legal details that print on our invoices stay frozen once Saramin has verified them.',
         keyPoints: [
@@ -1156,14 +1156,14 @@ export const companyUser: BuildModule = {
               cols: ['Tab', 'Fields', 'Same record as (Admin)', 'Editable'],
               rows: [
                 ['**1 · Legal & tax**', '★ Legal name (Vietnamese) · ★ Legal name (English) · ★ Tax code (MST) · ★ Invoice address — then Enterprise Registration Documents', 'CRM → Company → Overview (name · nameEn · mst · addr) and the Enterprise Registration Documents card', 'Until Verified. **Locked after** — contact Saramin'],
-                ['**2 · Company details**', '★ Industry · Company size · Country · Website · Company email · Company phone (in that order)', 'CRM → Company → Overview (industryId · companySizeId · countryId · website · companyEmail · phone)', '**Always**'],
+                ['**2 · Company details**', '★ Short name (Vietnamese) · Short name (English) · ★ Industry · Company size · Country · City · Website · Company email · Company phone (in that order)', 'CRM → Company → Overview (shortName · english.shortName · industryId · companySizeId · countryId · locationId · website · companyEmail · phone)', '**Always**'],
                 ['**3 · Company page**', '1 Logo · 2 Company at a glance · 3 Highlights · 4 Company vision · 5 Videos · 6 Photos · 7 Benefits · 8 Company image source', 'CRM → Company → Company page, sections 1–8', '**Always**'],
               ],
             },
             items: [
               'TAB NAMES (EN / VI): Legal & tax / Pháp lý & thuế · Company details / Thông tin chung · Company page / Trang công ty. Chosen 07/12/2026 over the first working names (Legal info · Company info · Company information on job posting): tabs 2 and 3 no longer both start “Company info…”, tab 1 names what verification checks (legal name, tax code), and “Company page” is the name Admin already uses for the same record, so HQ and the customer call it the same thing.',
-              'ORDER OF TAB 2: what the company IS (industry · size · country) before how to REACH it (website · email · phone).',
-              'NO LONGER ON THIS PAGE: Company type (Vietnamese / foreign company), Display name, Province / City. Founded date moves to Tab 3 → Company at a glance → Founded on — it is the same column (company.founded_date). See open questions.',
+              'ORDER OF TAB 2: who the company IS (short name · industry · size · country · city) before how to REACH it (website · email · phone).',
+              'DECIDED 07/12/2026 (Thu): Company type (Vietnamese / foreign company) is REMOVED from the company side — the value from sign-up stays on the record and Admin can still change it. Display name becomes Short name (Vietnamese) + Short name (English), and Province / City stays as City — both on Tab 2. Founded date moves to Tab 3 → Company at a glance → Founded on — the same column (company.founded_date).',
               'A speech bubble above the ACTIVE tab says what that tab is for (KR 말풍선, with ✕). Tab 3’s text: “This information is shown to jobseekers on your job postings and your company page.”',
             ],
           },
@@ -1185,10 +1185,12 @@ export const companyUser: BuildModule = {
           },
           {
             label: 'Tab 2 · Company details — editable at any time',
-            text: 'Six fields describing the company. Industry is required (it is one of the Company page publish conditions); the other five are optional and validated like Admin (email, phone and URL formats). Verification does not lock this tab — that is the change from the 09/09/2026 page.',
+            text: 'Nine fields describing the company. Short name (Vietnamese) and Industry are required (both are Company page publish conditions); the other seven are optional and validated like Admin (email, phone and URL formats, and the lengths under “Character limits”). Verification does not lock this tab — that is the change from the 09/09/2026 page.',
             items: [
+              'SHORT NAME = the brand name (Admin “Short name (display)”, Vietnamese and English) shown on job postings, the company page and the page header. Trimmed and saved in capitals, as in Admin and at sign-up. English left empty → the English site shows the Vietnamese short name.',
+              'CITY = Admin’s Province / City (master-data region, level Province). Shown only while Country is Vietnam or empty; picking another country hides and clears it — the same rule as Admin.',
               'Selects use the same master-data lists as the Admin Overview form.',
-              'The server must stop refusing these six fields on a Verified company — the verified lock now covers Tab 1 only.',
+              'The server must stop refusing these nine fields on a Verified company — the verified lock now covers Tab 1 only. Short name (English) and Company email are new on the company-side write; Company type leaves it.',
             ],
           },
           {
@@ -1198,7 +1200,7 @@ export const companyUser: BuildModule = {
               cols: ['#', 'Section', 'Rule (same as Admin)'],
               rows: [
                 ['1', 'Logo ★', 'PNG or WebP ≤ 20 MB, long edge 800 px recommended (400 px minimum); “Register / Edit” opens the cropper with the crop guide (crop tight, no margin)'],
-                ['2', 'Company at a glance', 'Founded on (year / month / day) · Business form · Legal representative (+ EN) · Number of employees · Revenue (VND) · Business area (+ EN) · Address (+ EN) · Google Maps link. EN empty = Vietnamese shown'],
+                ['2', 'Company at a glance', 'Founded on (year / month / day) · Business form · Legal representative (+ EN) · Number of employees · Revenue (VND) · Business area (+ EN) · Address (+ EN; the Vietnamese address is read-only here, see below) · Google Maps link. EN empty = Vietnamese shown'],
                 ['3', 'Highlights', '3a only — up to 6 from Saramin’s highlight list'],
                 ['4', 'Company vision ★', 'Introduction: Vietnamese required; English / Korean optional, fall back to Vietnamese'],
                 ['5', 'Videos', 'Up to 3, https YouTube or Vimeo links only'],
@@ -1209,9 +1211,33 @@ export const companyUser: BuildModule = {
             },
             items: [
               'STAYS ADMIN-ONLY: 3b Search tags, Required tags, 9 Short descriptions, Publish / Hide from public, the completeness rail.',
+              'ADDRESS (VI) IS TAB 1’S INVOICE ADDRESS — Admin’s Company at a glance writes the very same column (company.addr). On Tab 3 it shows read-only with a lock and the line “Change it on Legal & tax”, so a Verified company cannot change its invoice address from here. Address (EN) stays editable.',
               'A PUBLISHED PAGE CHANGES ON SAVE — there is no draft or review step. Removing the logo or the Vietnamese introduction from a published page is refused, by the same check as Admin’s Publish.',
             ],
             warn: 'ONE RECORD. The company tab must read and write the very rows Admin edits (Company page + company logo + the company columns behind Company at a glance). A copy for the company side is how the job posting and the admin page start to disagree.',
+          },
+          {
+            label: 'Character limits — the same as Admin',
+            text: 'Every limit below is Admin’s, read from svn-be (Company.MAX_NAME · MAX_ADDR · MAX_WEBSITE · MAX_PHONE, CompanyCrm.MAX_SHORT_NAME · MAX_LEGAL_REPRESENTATIVE · MAX_BUSINESS_DETAIL · MAX_COMPANY_EMAIL · MAX_MAPS_URL, CompanyPageVideo.MAX_URL). The input stops at the limit (maxLength) and the server answers 400 above it. Free-text fields show an n/max counter; links, email and phone do not.',
+            table: {
+              cols: ['Tab', 'Field', 'Max', 'Counter'],
+              rows: [
+                ['1', 'Legal name (Vietnamese) · Legal name (English)', '500 each', 'n/500'],
+                ['1', 'Invoice address', '1000', 'n/1000'],
+                ['1', 'Tax code (MST)', '10 digits, optionally -NNN', '—'],
+                ['2', 'Short name (Vietnamese) · Short name (English)', '255 each', 'n/255'],
+                ['2', 'Website', '500', '—'],
+                ['2', 'Company email', '320', '—'],
+                ['2', 'Company phone', '50', '—'],
+                ['3', 'Legal representative (VI · EN)', '255 each', 'n/255'],
+                ['3', 'Business area (VI · EN)', '80 each', 'n/80 — as in Admin'],
+                ['3', 'Address (EN)', '1000', 'n/1000'],
+                ['3', 'Google Maps link', '2048', '—'],
+                ['3', 'Video link', '512', '—'],
+                ['3', 'Founded on (year)', '1800–2100', '—'],
+                ['3', 'Company vision · Benefit descriptions', 'no cap in Admin — none here', '—'],
+              ],
+            },
           },
           {
             label: 'Saving, tabs and who can do what',
@@ -1265,13 +1291,13 @@ export const companyUser: BuildModule = {
         ],
         backend: {
           dataModel: [
-            { name: 'company (Tabs 1–2)', type: 'ref → CRM Company', required: true, notes: 'name · nameEn · mst · addr (Tab 1) · industryId · companySizeId · countryId · website · companyEmail · phone (Tab 2) — the CRM record itself' },
+            { name: 'company (Tabs 1–2)', type: 'ref → CRM Company', required: true, notes: 'name · nameEn · mst · addr (Tab 1) · shortName · english.shortName · industryId · companySizeId · countryId · locationId · website · companyEmail · phone (Tab 2) — the CRM record itself' },
             { name: 'company page (Tab 3)', type: 'ref → CompanyPage + company logo', required: true, notes: 'intro / introEn / introKo · highlightIds · videos · images · benefits · logo (+ crop) — the record Admin edits' },
-            { name: 'company at a glance (Tab 3 §2)', type: 'company columns', required: false, notes: 'founded_date · business form · legal representative (+ EN) · employee count · revenue · business detail (+ EN) · address (+ EN) · maps url' },
+            { name: 'company at a glance (Tab 3 §2)', type: 'company columns', required: false, notes: 'founded_date · business form · legal representative (+ EN) · employee count · revenue · business detail (+ EN) · address EN (the Vietnamese address is company.addr — Tab 1) · maps url' },
             { name: 'company image source (Tab 3 §8)', type: 'company images', required: false, notes: 'the same library Admin manages; max 100' },
           ],
           endpoints: [
-            'Company-side read / write for Tab 1 and Tab 2 fields (today PATCH /corporate/company) — the verified lock (409 SVN-2035) applies to the four Tab 1 fields only',
+            'Company-side read / write for Tab 1 and Tab 2 fields (today PATCH /corporate/company) — the verified lock (409 SVN-2035) applies to the four Tab 1 fields only. Adds nameEn, english.shortName and companyEmail; companyKind is no longer sent',
             'NEW company-side read / write for the Company page, logo and image library, scoped to the caller’s own company (today only /admin/companies/{id}/page · /logo exist)',
           ],
           integrations: [
@@ -1285,7 +1311,10 @@ export const companyUser: BuildModule = {
         acceptance: [
           'An Unverified company with “Edit company information” edits and saves the four Legal & tax fields; a duplicate MST shows the error under the field.',
           'After Verify, Tab 1 shows the four values as text with a lock and the green banner; a direct write to those fields is refused (409).',
-          'The same Verified company still saves Industry, Company size, Country, Website, Company email and Company phone on Tab 2.',
+          'The same Verified company still saves Short name (VI / EN), Industry, Company size, Country, City, Website, Company email and Company phone on Tab 2.',
+          'City is hidden while Country is not Vietnam; Company type appears nowhere on the page.',
+          'Every text field stops at Admin’s limit (Character limits table); a longer value sent straight to the server is refused with 400.',
+          'On Tab 3 the Vietnamese address is read-only and always equals Tab 1’s Invoice address.',
           'A change saved on Tab 3 (e.g. a new photo) appears in Admin → Company page on reload, and an Admin change appears on Tab 3 — one record.',
           'Tab 3 offers no Search tags, Short descriptions or Publish; Highlights stop at 6, Videos at 3, Photos at 5, Image source at 100.',
           'On a published page, removing the logo or the Vietnamese introduction is refused.',
@@ -1293,7 +1322,6 @@ export const companyUser: BuildModule = {
           'Switching tab with unsaved changes asks for confirmation.',
         ],
         openQuestions: [
-          'Company type (Vietnamese / foreign company), Display name and Province / City are not in the 07/12 field list — drop them from the company side, or keep them on Tab 1 / Tab 2? (Founded date moves to Tab 3.)',
           'The “Basic info” tab KR has (the user’s own login details) was in the 07/12 Slack draft but not in the final list — confirm it stays under My account.',
         ],
       },
