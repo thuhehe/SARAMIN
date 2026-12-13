@@ -21,7 +21,7 @@ function ProductDetail({ p, onBack }: { p: CatalogItem; onBack: () => void }) {
   const isJobAddon = p.type === 'Job posting' && p.role === 'Add-on'
   const isTier = p.type === 'Job posting' && !isJobAddon
   const isCredit = p.type === 'CV search'
-  const isPlacement = p.type === 'Placement booking'
+  const isPlacement = p.type === 'Boosting'
   const isAddon = p.role === 'Add-on'
   const isService = p.type === 'Manual service'
   const isFreeTier = p.entitlement === 'free'

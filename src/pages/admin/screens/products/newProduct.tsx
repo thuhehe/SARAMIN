@@ -1,541 +1,533 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { ACTIVATE_WITHIN_DEFAULT, CATALOG, PLACEMENTS, PRODUCT_TYPES , SLOT_CONTENT } from '@/pages/admin/data/products'
-import type { SlotContent } from '@/pages/admin/data/products'
-import type { ProductTypeId } from '@/pages/admin/data/products'
-import { FLabel, LField, Section, SelectField } from '@/pages/admin/ui/fields'
+import { ACTIVATE_WITHIN_DEFAULT, CATALOG, PLACEMENTS, PRODUCT_TYPES, SLOT_CONTENT } from '@/pages/admin/data/products'
+import type { ProductTypeId, SlotContent } from '@/pages/admin/data/products'
+import { FLabel, LField, SelectField } from '@/pages/admin/ui/fields'
 
-/* Create product. The type picker is step 1 because it changes the rest of the
-   form — a placement needs a slot + calendar, a credit pack needs an amount, a
-   manual service needs an SLA and an owner. One flat form can't express that. */
-export function NewProductModal({ onClose }: { onClose: () => void }) {
-  const [type, setType] = useState<ProductTypeId>('job')
-  const [lang, setLang] = useState<'VI' | 'EN'>('VI')
+/* New / edit product as a PAGE, not a popup (SRM-2145, decided 13/12/2026).
+   The popup had grown to 1,854 px of form in a 582 px frame: price and selling
+   unit sat ~1,300 px apart and one "Identity" group held seven unrelated fields.
+   The page keeps every field and rule — it only regroups them:
+     left  — 1 Product type · 2 Basics · 3 Price & unit · 4 Validity · 5 per type
+     right — Status · Trial · what prints on the quotation · summary (sticky)
+   Below 1024 px the right column drops under the left one. */
+
+/* Selling unit per type (SRM-2144). Required, and only the units that fit the
+   type are offered. VI is what the e-invoice prints and never changes; EN is the
+   small second line on the quotation and the PO. "Lần · time" was added 13/12 for
+   services sold per run (an email send). No Tuần / Tháng: a Boosting product
+   already carries its own number of days, so a time unit would say it twice. */
+const UNITS: Record<ProductTypeId, { vi: string; en: string }[]> = {
+  job: [{ vi: 'Tin', en: 'post' }, { vi: 'Gói', en: 'package' }],
+  cv: [{ vi: 'Gói', en: 'package' }],
+  placement: [{ vi: 'Slot', en: 'slot' }],
+  service: [{ vi: 'Bài đăng', en: 'article' }, { vi: 'Lần', en: 'time' }, { vi: 'Gói', en: 'package' }],
+}
+
+/* The build's code prefixes. Boosting keeps PLB after the rename — two prefixes
+   for one type would split every export and report. */
+const CODE_PREFIX: Record<ProductTypeId, string> = { job: 'JOB', cv: 'SRC', placement: 'PLB', service: 'MSV' }
+
+const TYPE_LINE: Record<ProductTypeId, string> = {
+  job: 'Publishes a job ad. e.g. Basic · Distinction · Top Job · Hot job label',
+  cv: 'Opens candidate CVs. e.g. Combo search 50 / 100 / 300 CV',
+  placement: 'Books a display spot for a set number of days. e.g. Main banner · Featured company · Popup',
+  service: 'Done by the Saramin team by hand. e.g. Fanpage post · Email marketing',
+}
+
+const SECTION_5: Record<ProductTypeId, string> = { job: 'Display', cv: 'CV access', placement: 'Booking', service: 'Delivery' }
+
+const inputCls =
+  'w-full rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] outline-none placeholder:text-faint focus:border-brand'
+
+/** A row of mutually exclusive buttons — replaces the big radio cards. */
+function Seg<T extends string>({ value, options, onChange, full }: { value: T; options: readonly (readonly [T, ReactNode])[]; onChange: (v: T) => void; full?: boolean }) {
+  return (
+    <div role="radiogroup" className={cn('gap-1 rounded-lg bg-canvas p-1', full ? 'grid grid-cols-2 sm:grid-cols-4' : 'inline-flex flex-wrap')}>
+      {options.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="radio"
+          aria-checked={value === id}
+          onClick={() => onChange(id)}
+          className={cn(
+            'rounded-md px-3.5 py-1.5 text-[12px] font-medium transition-colors',
+            value === id ? 'bg-surface text-brand shadow-sm ring-1 ring-brand' : 'text-muted hover:text-ink',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Card({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-line bg-surface p-5">
+      <h4 className="mb-4 flex items-center gap-2 text-[14px] font-semibold">
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">{n}</span>
+        {title}
+      </h4>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
+
+function Hint({ children, tone }: { children: ReactNode; tone?: 'error' }) {
+  return <p className={cn('mt-1 text-[10.5px] leading-relaxed', tone === 'error' ? 'text-rose-600' : 'text-faint')}>{children}</p>
+}
+
+export function NewProductPage({ onClose }: { onClose: () => void }) {
+  const [type, setTypeRaw] = useState<ProductTypeId>('job')
   const [role, setRole] = useState<'main' | 'addon'>('main')
-  /* A trial SKU is quotable only inside a trial quotation — see the catalog note. */
-  const [trial, setTrial] = useState(false)
+  /* A Job-posting add-on is one of exactly two things: a LABEL on the job card, or
+     a DISPLAY PLACEMENT that lifts the job into a premium block. */
+  const [addonKind, setAddonKind] = useState<'label' | 'placement'>('label')
+  const [badge, setBadge] = useState<'hot' | 'star'>('hot')
+  const [unit, setUnit] = useState(UNITS.job[0].vi)
+  const [name, setName] = useState('')
+  const [price, setPrice] = useState('')
   /* The free tier, as built: price 0, and HQ may post it for any company with no PO
-     and no quota. A STORED FLAG, never inferred from price — a promo line can be 0 ₫
-     and still have to come out of a PO, so deriving it would open a loophole. */
+     and no quota. A STORED FLAG, never inferred from price. */
   const [free, setFree] = useState(false)
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Inactive')
-  const [content, setContent] = useState<SlotContent>('banner')
-  const [nameVi, setNameVi] = useState('')
-  // Product ID auto-follows the name until someone types their own, then stops.
-  const [skuEdited, setSkuEdited] = useState(false)
-  /* Đơn vị tính prints on the quotation / PO line ("SL 2 tin"), so it is identity,
-     not fulfilment. It follows the type until someone overrides it — the default is
-     right almost always, but "gói" vs "tin" on a combo is a sales-language call. */
-  const UNIT_DEFAULT: Record<ProductTypeId, string> = { job: 'tin', cv: 'gói', placement: 'slot', service: 'bài đăng' }
-  const [unitManual, setUnitManual] = useState('')
-  /* A Job-posting ADD-ON is a job enhancement, and there are exactly two kinds:
-     a LABEL stamped on the job card, or a DISPLAY PLACEMENT that lifts the job
-     into a premium homepage block. The kind decides what the picker below offers. */
-  const [addonKind, setAddonKind] = useState<'label' | 'placement'>('placement')
-  const jobAddon = type === 'job' && role === 'addon'
-  const unit = unitManual || UNIT_DEFAULT[type]
-  const [skuManual, setSkuManual] = useState('')
-  const [price, setPrice] = useState('')
-  const [amount, setAmount] = useState('50')
+  /* A trial SKU is quotable only inside a trial quotation — see the catalog note. */
+  const [trial, setTrial] = useState(false)
   // T&C clause 4 default. Stored per product, not read from a global setting.
   const [activate, setActivate] = useState(String(ACTIVATE_WITHIN_DEFAULT))
-  // Only job-posting products can be the always-available (Admin-only) free tier.
+  const [amount, setAmount] = useState('50')
+  const [content, setContent] = useState<SlotContent>('banner')
+  const [triedSave, setTriedSave] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
 
-  const autoSku = nameVi.trim()
-    ? `${type.toUpperCase()}-${nameVi.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '').toUpperCase().slice(0, 12)}`
+  /* Changing type resets what only made sense for the old one: the unit jumps to
+     the new type's default, and anything but Job posting is always Main. */
+  const setType = (t: ProductTypeId) => {
+    setTypeRaw(t)
+    setUnit(UNITS[t][0].vi)
+    if (t !== 'job') setRole('main')
+  }
+
+  const jobAddon = type === 'job' && role === 'addon'
+  const typeLabel = PRODUCT_TYPES.find((t) => t.id === type)?.label ?? ''
+  const units = UNITS[type]
+  const unitEn = units.find((u) => u.vi === unit)?.en ?? ''
+
+  const code = name.trim()
+    ? `${CODE_PREFIX[type]} - ${name.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^a-zA-Z0-9 ]+/g, '').replace(/\s+/g, ' ').toUpperCase()}`
     : ''
-  const sku = skuEdited ? skuManual : autoSku
-  const setSku = setSkuManual
 
-  const priceNum = Number(price.replace(/\D/g, ''))
+  const priceNum = free ? 0 : Number(price.replace(/\D/g, ''))
   const amountNum = Number(amount.replace(/\D/g, ''))
   const perCv = priceNum > 0 && amountNum > 0 ? Math.round(priceNum / amountNum) : null
   const vnd = (n: number) => n.toLocaleString('vi-VN')
 
-  // A name is all an Inactive product needs. Setting it Active also requires a
-  // price — the one rule the spec keeps, checked on Save rather than by a button.
-  // The free tier is the deliberate exception: it is never sold, so it has no price
-  // to require, and demanding one would make it impossible to activate at all.
-  const valid = nameVi.trim().length > 0 && (status === 'Inactive' || priceNum > 0)
+  const nameMissing = !name.trim()
+  // An Active product needs a price; the free tier is the exception — it is never sold.
+  const priceMissing = status === 'Active' && !free && !priceNum
+  const unitMissing = !unit
+  const dirty = !!name.trim() || !!price || type !== 'job' || role !== 'main' || free || trial
+
+  const leave = () => (dirty ? setConfirmLeave(true) : onClose())
+  const save = () => {
+    setTriedSave(true)
+    if (nameMissing || priceMissing || unitMissing) return
+    onClose()
+  }
+
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2">
+      <button onClick={leave} className="rounded-lg border border-line bg-surface px-4 py-2 text-[13px] font-medium text-muted hover:border-ink/40">Cancel</button>
+      <button onClick={save} className="rounded-lg bg-brand px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90">Save product</button>
+    </div>
+  )
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-6">
-      <div className="my-4 w-full max-w-[620px] rounded-2xl border border-line bg-surface shadow-2xl">
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <div>
-            <p className="text-[15px] font-bold">New product</p>
-            <p className="text-[11px] text-muted">A product is the sellable SKU — price + terms. What it grants comes from its type.</p>
-          </div>
-          <button onClick={onClose} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-canvas">✕</button>
+    <div className="min-h-full bg-canvas/40 p-5">
+      <p className="text-[11.5px] text-muted">
+        Product settings / <button onClick={leave} className="text-brand hover:underline">Products</button> / New product
+      </p>
+
+      {/* Title row stays in view while scrolling — Save is never three screens away. */}
+      <div className="sticky top-0 z-10 -mx-5 mb-4 flex items-end justify-between gap-3 bg-canvas/95 px-5 pb-3 pt-2 backdrop-blur">
+        <div>
+          <button onClick={leave} className="text-[12px] font-medium text-brand hover:underline">← Back to products</button>
+          <h3 className="text-[22px] font-bold leading-tight">New product</h3>
+          <p className="text-[11.5px] text-muted">Fields marked <span className="text-rose-500">*</span> are required. Address: /system/products/new</p>
         </div>
+        {actions}
+      </div>
 
-        <div className="space-y-3.5 p-5">
-          <Section title="1 · Type" className="mt-0" />
-          <div className="grid gap-1.5">
-            {PRODUCT_TYPES.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setType(t.id)}
-                className={cn(
-                  'flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors',
-                  type === t.id ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/30',
-                )}
-              >
-                <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', type === t.id ? 'border-brand' : 'border-line')}>
-                  {type === t.id && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
-                </span>
-                <span className="min-w-0">
-                  <span className={cn('block text-[12.5px] font-semibold', type === t.id ? 'text-brand' : 'text-ink')}>{t.label}</span>
-                  <span className="block text-[11px] leading-relaxed text-muted">{t.blurb}</span>
-                  <span className="block text-[10.5px] text-faint">e.g. {t.eg}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1 space-y-4">
+          {/* 1 · Product type ─────────────────────────────────────────────── */}
+          <Card n={1} title="Product type">
+            <div>
+              <FLabel req>Type</FLabel>
+              <Seg full value={type} onChange={setType} options={PRODUCT_TYPES.map((t) => [t.id, t.label] as const)} />
+              <Hint>{TYPE_LINE[type]}</Hint>
+            </div>
 
-          <Section title="2 · Identity" />
-          {/* One name — the internal/sales name sales and admin both use. Only the
-              customer-facing description is translated (see its own tab below). */}
-          <div>
-            <FLabel req>Name</FLabel>
-            <input
-              value={nameVi}
-              onChange={(e) => setNameVi(e.target.value)}
-              placeholder="e.g. Tin Top Job"
-              className="w-full rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] outline-none placeholder:text-faint focus:border-brand"
-            />
-          </div>
-          <div>
-            <FLabel req>Product ID<span className="ml-1 font-normal text-faint">auto-generated — edit only if you need a specific code</span></FLabel>
-            <input
-              value={sku}
-              onChange={(e) => { setSkuEdited(true); setSku(e.target.value.toUpperCase()) }}
-              placeholder={autoSku || `${type.toUpperCase()}-…`}
-              className="w-full rounded-md border border-line bg-surface px-3 py-2 font-mono text-[12.5px] outline-none placeholder:text-faint focus:border-brand"
-            />
-            <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
-              {skuEdited ? 'Manual — ' : 'Follows the name — '}
-              locked after the first sale, because quotations, orders and invoices reference it.
-            </p>
-          </div>
-          <div>
-            <FLabel req>Đơn vị tính<span className="ml-1 font-normal text-faint">in trên dòng báo giá / PO — ví dụ “SL 2 {unit}”</span></FLabel>
-            <select
-              value={unit}
-              onChange={(e) => setUnitManual(e.target.value)}
-              className="w-full cursor-pointer rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] text-ink outline-none focus:border-brand"
-            >
-              {['tin', 'gói', 'slot', 'bài đăng'].map((u) => (
-                <option key={u} value={u}>{u}{u === UNIT_DEFAULT[type] ? ' — mặc định theo loại' : ''}</option>
-              ))}
-            </select>
-          </div>
-          {/* Applies to EVERY type, so it lives in Identity rather than inside one
-              branch. Three values, not two: the fanpage post and the email send are
-              genuinely sold BOTH ways (4.000.000 ₫ / 20.000.000 ₫ standalone) AND
-              included inside Top Job — a binary flag would force duplicating them. */}
-          <div>
-            <FLabel req>Role</FLabel>
-            <div className="grid gap-1.5 sm:grid-cols-2">
-              {([
-                ['main', 'Main product', 'Quotable on its own — and still includable in other products'],
-                ['addon', 'Add-on', 'Only via Includes — hidden from the quotation picker'],
-              ] as const).map(([id, label, hint]) => (
-                <button
-                  key={id}
-                  onClick={() => setRole(id)}
-                  className={cn('flex items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors', role === id ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/30')}
-                >
-                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', role === id ? 'border-brand' : 'border-line')}>
-                    {role === id && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className={cn('block text-[12px] font-semibold', role === id ? 'text-brand' : 'text-ink')}>{label}</span>
-                    <span className="block text-[10px] leading-relaxed text-faint">{hint}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            {role !== 'main' && (
-              <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
-                Appears in the <b className="text-ink/70">Includes</b> picker when any product is created.
-                {role === 'addon' && ' Quotable on its own line too — the service picker lists add-ons in their own group, and it spends its own line on the PO.'}
-              </p>
-            )}
-            {/* Sits under Role because the two answer the same question — WHERE this
-                product may be quoted. A trial SKU is not a discount and not a gift:
-                it is a cheap product, offered only inside a trial quotation. */}
-            <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12px]">
-              <input type="checkbox" checked={trial} onChange={(e) => setTrial(e.target.checked)} className="h-3.5 w-3.5 shrink-0" />
-              <span className={cn('font-medium', trial ? 'text-brand' : 'text-ink')}>Sản phẩm dùng thử / Trial product</span>
-            </label>
-          </div>
-
-          {/* Status is a plain field with one Save, not a set of transition buttons —
-              simplest model: two values, edited like any other attribute. */}
-          <div>
-            <FLabel req>Status</FLabel>
-            <div className="grid gap-1.5 sm:grid-cols-2">
-              {([
-                ['Active', 'Sellable — can be quoted and ordered'],
-                ['Inactive', 'Not sellable — hidden from quotations'],
-              ] as const).map(([v, hint]) => (
-                <button
-                  key={v}
-                  onClick={() => setStatus(v)}
-                  className={cn('flex items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors', status === v ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/30')}
-                >
-                  <span className={cn('mt-0.5 grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', status === v ? 'border-brand' : 'border-line')}>
-                    {status === v && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className={cn('block text-[12px] font-semibold', status === v ? 'text-brand' : 'text-ink')}>{v}</span>
-                    <span className="block text-[10px] leading-relaxed text-faint">{hint}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            {status === 'Active' && !priceNum && (
-              <p className="mt-1 text-[10.5px] leading-relaxed text-amber-700">An Active product needs a price — Save is blocked until one is set.</p>
-            )}
-          </div>
-
-          {/* The ONLY translated field: it is printed on the quotation and the PO,
-              which go out in the customer's language. Everything else on this form is
-              internal, so it needs one value, not two. */}
-          <div>
-            <div className="mb-1 flex items-end justify-between gap-2">
-              <FLabel req={lang === 'VI'}>Product description</FLabel>
-              <div className="mb-1 inline-flex shrink-0 overflow-hidden rounded-md border border-line">
-                {(['VI', 'EN'] as const).map((l) => (
-                  <button
-                    key={l}
-                    onClick={() => setLang(l)}
-                    className={cn('px-2 py-0.5 text-[10.5px] font-medium transition-colors', lang === l ? 'bg-brand text-white' : 'text-muted hover:bg-canvas')}
-                  >
-                    {l === 'VI' ? 'Tiếng Việt' : 'English'}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] leading-relaxed text-faint" style={{ minHeight: 60 }}>
-              {lang === 'VI' ? 'In trên báo giá và PO — danh sách quyền lợi khách hàng đọc.' : 'Printed on the quotation and the PO — the benefit list the customer reads.'}
-            </div>
-          </div>
-
-          <Section title="3 · Settings" />
-          {/* Applies to EVERY type, so it comes before the branches. Three clocks
-              get confused with each other constantly, so the hint below names all
-              three and says which one this field is. */}
-          <div>
-              <FLabel req>
-                Thời gian phải kích hoạt — kể từ ngày xuất hóa đơn
-                <span className="ml-1 font-normal text-faint">T&amp;C điều 4</span>
-              </FLabel>
-              <select
-                value={activate}
-                onChange={(e) => setActivate(e.target.value)}
-                className="w-full cursor-pointer rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] text-ink outline-none focus:border-brand"
-              >
-                {[3, 6, 12, 18, 24].map((m) => (
-                  <option key={m} value={m}>{m} tháng{m === ACTIVATE_WITHIN_DEFAULT ? ' — mặc định (T&C điều 4)' : ''}</option>
-                ))}
-              </select>
-              <p className="mt-1 rounded-md bg-canvas/70 px-2.5 py-1.5 text-[10.5px] leading-relaxed text-muted">
-                Ba mốc thời gian khác nhau — đây là mốc <b className="text-ink/75">thứ hai</b>:
-                <br />① <b className="text-ink/75">Cấp quota</b> — ngay khi xuất hóa đơn.
-                <br />② <b className="text-ink/75">Phải kích hoạt trong {activate} tháng</b> kể từ ngày hóa đơn, nếu không quota chưa dùng sẽ hết hạn.
-                <br />③ <b className="text-ink/75">Sau khi kích hoạt</b>, mỗi slot chạy theo thời gian hiển thị / hiệu lực riêng bên dưới.
-              </p>
-            </div>
-          {/* There is no separate "tier config" screen: THIS product IS the tier
-              definition. Display duration, refresh cadence and the placements it
-              feeds are editable here, and because there is exactly one Top Job
-              product (segments are a price list, not extra products), what Top Job
-              grants can only be defined in one place. */}
-          {jobAddon && (
-            <>
-              {/* No Auto-refresh here: refresh cadence belongs to the TIER that owns
-                  the job. An add-on only enhances it, for its own duration. */}
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <LField label="Thời gian hiển thị (days)" req value="10 ngày" select />
+            {/* Add-on exists only for Job posting (SRM-2144). For the other three
+                the control is gone rather than disabled — there is nothing to pick. */}
+            {type === 'job' ? (
+              <>
                 <div>
-                  <FLabel req>Add-on type</FLabel>
-                  <div className="grid gap-1.5 sm:grid-cols-2">
-                    {([
-                      ['label', 'Label', 'Nhãn gắn trên tin'],
-                      ['placement', 'Display placement', 'Đưa job vào vị trí premium'],
-                    ] as const).map(([id, label, hint]) => (
-                      <button
-                        key={id}
-                        onClick={() => setAddonKind(id)}
-                        className={cn('rounded-lg border px-2.5 py-1.5 text-left transition-colors', addonKind === id ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/30')}
-                      >
-                        <span className={cn('block text-[11.5px] font-medium', addonKind === id ? 'text-brand' : 'text-ink')}>{label}</span>
-                        <span className="block text-[10px] leading-tight text-faint">{hint}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <FLabel req>Sold as</FLabel>
+                  <Seg value={role} onChange={setRole} options={[['main', 'Main'], ['addon', 'Add-on']] as const} />
+                  <Hint>
+                    {role === 'main'
+                      ? 'Sold on its own: a job posting tier.'
+                      : 'Bought on top of a job posting — a label on the job, or a better spot on the site. Quotable on its own line.'}
+                  </Hint>
                 </div>
-              </div>
+                {jobAddon && (
+                  <div className="flex flex-wrap gap-x-6 gap-y-3">
+                    <div>
+                      <FLabel req>Add-on type</FLabel>
+                      <Seg value={addonKind} onChange={setAddonKind} options={[['label', 'Label'], ['placement', 'Display placement']] as const} />
+                    </div>
+                    {addonKind === 'label' && (
+                      <div>
+                        <FLabel req>Label</FLabel>
+                        <Seg value={badge} onChange={setBadge} options={[['hot', 'Hot job'], ['star', 'Super star']] as const} />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="rounded-md bg-canvas/70 px-3 py-2 text-[11.5px] text-muted">Always sold on its own (Main). Add-ons exist only for Job posting.</p>
+            )}
+          </Card>
 
-              {addonKind === 'placement' ? (
+          {/* 2 · Basics ───────────────────────────────────────────────────── */}
+          <Card n={2} title="Basics">
+            <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
+              <div>
+                <FLabel req>Name</FLabel>
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Tin Top Job" className={cn(inputCls, triedSave && nameMissing && 'border-rose-400')} />
+                {triedSave && nameMissing && <Hint tone="error">Enter a product name</Hint>}
+              </div>
+              <div>
+                <FLabel>Product code</FLabel>
+                <div className="min-h-[36px] rounded-md border border-dashed border-line bg-canvas/50 px-3 py-2 font-mono text-[12px] text-ink/70">
+                  {code || <span className="text-faint">{CODE_PREFIX[type]} - …</span>}
+                </div>
+                <Hint>Made from type + name. Fixed once saved — quotations, orders and invoices reference it.</Hint>
+              </div>
+            </div>
+            {/* The only translated field: it prints on the quotation and the PO.
+                Two boxes side by side instead of a VI / EN tab, so a missing English
+                text is visible without clicking. */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <FLabel req>Description — Vietnamese</FLabel>
+                <textarea rows={3} placeholder="In trên báo giá và PO — danh sách quyền lợi" className={cn(inputCls, 'resize-y')} />
+              </div>
+              <div>
+                <FLabel req>Description — English</FLabel>
+                <textarea rows={3} placeholder="Printed on the quotation and PO — the benefit list" className={cn(inputCls, 'resize-y')} />
+              </div>
+            </div>
+          </Card>
+
+          {/* 3 · Price & unit ─────────────────────────────────────────────── */}
+          <Card n={3} title="Price & unit">
+            {/* Price and unit on one row: together they ARE the quotation line —
+                "13.800.000 đ per Tin". In the popup they sat ~1,300 px apart. */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <FLabel req={!free}>Price (đ)</FLabel>
+                <input
+                  value={free ? '0' : price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  disabled={free}
+                  inputMode="numeric"
+                  placeholder="13800000"
+                  className={cn(inputCls, 'disabled:bg-canvas/60 disabled:text-muted', triedSave && priceMissing && 'border-rose-400')}
+                />
+                {triedSave && priceMissing
+                  ? <Hint tone="error">An Active product needs a price</Hint>
+                  : <Hint>{priceNum > 0 ? `${vnd(priceNum)} đ · ` : ''}The list price. A quotation may discount from it.</Hint>}
+              </div>
+              <div>
+                <FLabel req>per · Selling unit</FLabel>
+                <div role="radiogroup" className="flex flex-wrap gap-1.5">
+                  {units.map((u) => (
+                    <button
+                      key={u.vi}
+                      type="button"
+                      role="radio"
+                      aria-checked={unit === u.vi}
+                      onClick={() => setUnit(u.vi)}
+                      className={cn(
+                        'rounded-md border px-3 py-1.5 text-[12px] transition-colors',
+                        unit === u.vi ? 'border-brand bg-brand-soft text-brand' : 'border-line text-ink hover:border-ink/30',
+                      )}
+                    >
+                      <b className="font-semibold">{u.vi}</b> <span className={unit === u.vi ? 'text-brand/80' : 'text-muted'}>· {u.en}</span>
+                    </button>
+                  ))}
+                </div>
+                {triedSave && unitMissing
+                  ? <Hint tone="error">Pick a selling unit</Hint>
+                  : <Hint>{units.length === 1 ? `The only unit for ${typeLabel}.` : `Only the units that fit ${typeLabel} are offered.`}</Hint>}
+              </div>
+            </div>
+            {type === 'cv' && (
+              <p className="rounded-md bg-canvas/70 px-3 py-2 text-[11px] text-muted">
+                Average per CV: <b className="text-ink/80">{perCv ? `~${vnd(perCv)} đ / CV` : '— enter price and amount'}</b> — computed, never typed.
+              </p>
+            )}
+            <label className="flex cursor-pointer items-start gap-2.5 text-[12px]">
+              <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                <span className={cn('font-medium', free ? 'text-brand' : 'text-ink')}>Free product</span>
+                <span className="text-muted"> — price 0; HQ can post it for any company without an order.</span>
+              </span>
+            </label>
+          </Card>
+
+          {/* 4 · Validity ─────────────────────────────────────────────────── */}
+          <Card n={4} title="Validity">
+            {type === 'cv' ? (
+              <div className="max-w-sm">
+                <LField label="Validity" req value="30 days" select hint="Runs from the day someone presses Kích hoạt. 30 or 90 days." />
+                <Hint>No “Must be used within” here: a CV pack must be activated within 12 months of the invoice (3 for a trial), fixed by T&amp;C §4.</Hint>
+              </div>
+            ) : (
+              <div className="max-w-sm">
+                <FLabel req>Must be used within</FLabel>
+                <select value={activate} onChange={(e) => setActivate(e.target.value)} className={cn(inputCls, 'cursor-pointer')}>
+                  {[3, 6, 12, 18, 24].map((m) => (
+                    <option key={m} value={m}>{m} months{m === ACTIVATE_WITHIN_DEFAULT ? ' — default' : ''}</option>
+                  ))}
+                </select>
+                <Hint>Counted from the invoice date. Unused quota expires after this.</Hint>
+              </div>
+            )}
+          </Card>
+
+          {/* 5 · per type ─────────────────────────────────────────────────── */}
+          <Card n={5} title={SECTION_5[type]}>
+            {type === 'job' && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <LField label="Display duration (days)" req value={jobAddon ? '10' : '30'} />
+                {/* Refresh cadence belongs to the tier that owns the job; an add-on
+                    only enhances it for its own duration. */}
+                {!jobAddon && <LField label="Auto-refresh" value="No auto-refresh" select />}
+              </div>
+            )}
+
+            {type === 'job' && !jobAddon && (
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  <FLabel req>Ladder position</FLabel>
+                  <span className="mb-1 text-[11.5px] text-muted">Not placed yet</span>
+                  <button type="button" className="mb-1 rounded-md border border-line px-2.5 py-1 text-[11.5px] font-medium hover:border-ink/30">Choose position</button>
+                </div>
+                {/* There is no separate tier screen: THIS product is the tier
+                    definition, so what Top Job grants is defined here only. */}
                 <div>
-                  <FLabel req>Placement slot<span className="ml-1 font-normal text-faint">chỉ các slot có khối premium dành cho add-on</span></FLabel>
+                  <FLabel>Placement slots<span className="ml-1 font-normal text-faint">where the job appears, and for how much of its display window</span></FLabel>
                   <div className="space-y-1.5">
-                    {PLACEMENTS.filter((x) => x.route === 'both').map((x, i) => {
-                      const on = i === 0
+                    {PLACEMENTS.filter((x) => x.route !== 'booked').map((x, i) => {
+                      const on = i < 4
                       return (
                         <div key={x.id} className={cn('flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5', on ? 'border-brand bg-brand-soft' : 'border-line')}>
-                          <span className={cn('grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-brand' : 'border-line')}>
-                            {on && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
-                          </span>
+                          <span className={cn('grid h-3.5 w-3.5 shrink-0 place-items-center rounded border', on ? 'border-brand bg-brand text-white' : 'border-line')}>{on && <span className="text-[9px] leading-none">✓</span>}</span>
                           <span className="min-w-0 flex-1">
                             <span className={cn('block truncate text-[12px]', on ? 'font-medium text-brand' : 'text-ink/70')}>{x.name}</span>
-                            <span className="block text-[10px] text-faint">{x.page} · {x.cap}</span>
+                            <span className="block text-[10px] text-faint">{x.page} · {x.shown}</span>
+                          </span>
+                          {on && (
+                            <select defaultValue={x.id === 'home-super-hot' ? '10' : 'full'} className="shrink-0 rounded border border-line bg-surface px-1.5 py-1 text-[10.5px] text-ink/80 outline-none focus:border-brand">
+                              <option value="full">Whole display window</option>
+                              <option value="5">First 5 days</option>
+                              <option value="7">First 7 days</option>
+                              <option value="10">First 10 days</option>
+                              <option value="15">First 15 days</option>
+                            </select>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <FLabel>Includes<span className="ml-1 font-normal text-faint">add-ons and services given with this product — the customer sees one line</span></FLabel>
+                  <div className="space-y-1.5">
+                    {CATALOG.filter((c) => c.type === 'Manual service' || (c.type === 'Job posting' && c.role === 'Add-on')).slice(0, 5).map((c, i) => {
+                      const on = i < 2
+                      return (
+                        <div key={c.sku} className={cn('flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5', on ? 'border-brand bg-brand-soft' : 'border-line')}>
+                          <span className={cn('grid h-3.5 w-3.5 shrink-0 place-items-center rounded border', on ? 'border-brand bg-brand text-white' : 'border-line')}>{on && <span className="text-[9px] leading-none">✓</span>}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('block truncate text-[12px]', on ? 'font-medium text-brand' : 'text-ink/70')}>{c.name}</span>
+                            <span className="block text-[10px] text-faint">{c.type} · sold separately at {c.price.replace(' ⓒ', '')}</span>
                           </span>
                         </div>
                       )
                     })}
                   </div>
-                  <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
-                    Vị trí premium là hàng có hạn (4–5 chỗ cố định) — bán add-on này phải qua kiểm tra chỗ trống, như mọi booking.
-                  </p>
                 </div>
-              ) : (
-                <div>
-                  <FLabel req>Label<span className="ml-1 font-normal text-faint">nhãn hiển thị trên tin ở trang tìm kiếm & trang chủ</span></FLabel>
-                  <div className="space-y-1.5">
-                    {([
-                      ['Hot job', 'Nhãn “HOT” đỏ trên tin — theo deck: 10 ngày đầu', true],
-                      ['Super star', 'Nhãn “SUPER STAR” — tin nổi bật của tuần', false],
-                    ] as const).map(([name, hint, on]) => (
-                      <div key={name} className={cn('flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5', on ? 'border-brand bg-brand-soft' : 'border-line')}>
-                        <span className={cn('grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-brand' : 'border-line')}>
-                          {on && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className={cn('block truncate text-[12px]', on ? 'font-medium text-brand' : 'text-ink/70')}>{name}</span>
-                          <span className="block text-[10px] text-faint">{hint}</span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
-                    Danh sách label quản lý ở Master data — thêm nhãn mới không cần sửa form này.
-                  </p>
-                </div>
-              )}
-            </>
-          )}
-          {type === 'job' && !jobAddon && (
-            <>
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <LField label="Thời gian hiển thị (days)" req value="30 ngày" />
-                <LField label="Auto-refresh" req value="Daily for 7 days, then every 5 days" select />
-              </div>
-              {/* "Posting slots sold" removed: a product defines what ONE posting
-                  is; how many the customer buys is a quantity on the quotation line. */}
+              </>
+            )}
 
+            {jobAddon && addonKind === 'placement' && (
               <div>
-                <FLabel req>Placement slots — where a job of this tier appears<span className="ml-1 font-normal text-faint">from the Placements registry</span></FLabel>
+                <FLabel req>Placement slot<span className="ml-1 font-normal text-faint">only slots with a premium block for add-ons</span></FLabel>
                 <div className="space-y-1.5">
-                  {PLACEMENTS.filter((x) => x.route !== 'booked').map((x, i) => {
-                    const on = i < 4
+                  {PLACEMENTS.filter((x) => x.route === 'both').map((x, i) => {
+                    const on = i === 0
                     return (
                       <div key={x.id} className={cn('flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5', on ? 'border-brand bg-brand-soft' : 'border-line')}>
-                        <span className={cn('grid h-3.5 w-3.5 shrink-0 place-items-center rounded border', on ? 'border-brand bg-brand text-white' : 'border-line')}>{on && <span className="text-[9px] leading-none">✓</span>}</span>
+                        <span className={cn('grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border', on ? 'border-brand' : 'border-line')}>{on && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}</span>
                         <span className="min-w-0 flex-1">
                           <span className={cn('block truncate text-[12px]', on ? 'font-medium text-brand' : 'text-ink/70')}>{x.name}</span>
-                          <span className="block text-[10px] text-faint">{x.page} · {x.shown}</span>
+                          <span className="block text-[10px] text-faint">{x.page} · {x.cap}</span>
                         </span>
-                        {on && (
-                          <select
-                            defaultValue={x.id === 'home-super-hot' ? '10' : 'full'}
-                            className="shrink-0 rounded border border-line bg-surface px-1.5 py-1 text-[10.5px] text-ink/80 outline-none focus:border-brand"
-                          >
-                            <option value="full">Toàn bộ thời gian hiển thị</option>
-                            <option value="5">5 ngày đầu</option>
-                            <option value="7">7 ngày đầu</option>
-                            <option value="10">10 ngày đầu</option>
-                            <option value="15">15 ngày đầu</option>
-                            <option value="30">30 ngày</option>
-                          </select>
-                        )}
                       </div>
                     )
                   })}
                 </div>
+                <Hint>Premium positions are finite (4–5 fixed spots) — selling this add-on goes through the same free-spot check as a booking.</Hint>
               </div>
+            )}
 
-              {/* Composition is for products a customer buys. An Add-on is reached
-                  only through a parent, so letting it include further products would
-                  nest includes and make provisioning ambiguous. */}
-              {role !== 'addon' && (
-              <div>
-                {/* "Add-on products" was wrong: there is no add-on class. These are
-                    ordinary catalog products — Services, created in admin like any
-                    other — that this product grants along with itself. Hence Includes. */}
-                <FLabel>Includes / Bán kèm<span className="ml-1 font-normal text-faint">products granted together with this one — create them in the catalog first</span></FLabel>
-                {/* Manual services + Job-posting add-ons (labels, premium positions).
-                    Bookable PLACEMENT products are excluded: a tier feeds registry
-                    areas via the section above, never by including a slot rental. */}
-                <div className="space-y-1.5">
-                  {CATALOG.filter((c) => c.type === 'Manual service' || (c.type === 'Job posting' && c.role === 'Add-on')).map((c, i) => {
-                    const on = i < 2
-                    return (
-                      <div key={c.sku} className={cn('flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5', on ? 'border-brand bg-brand-soft' : 'border-line')}>
-                        <span className={cn('grid h-3.5 w-3.5 shrink-0 place-items-center rounded border', on ? 'border-brand bg-brand text-white' : 'border-line')}>{on && <span className="text-[9px] leading-none">✓</span>}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className={cn('block truncate text-[12px]', on ? 'font-medium text-brand' : 'text-ink/70')}>{c.name}</span>
-                          <span className="block text-[10px] text-faint">{c.type} · sold separately at {c.price.replace(' ⓒ', '')}</span>
-                        </span>
-                        {on && (
-                          <span className="flex shrink-0 items-center gap-1">
-                            <span className="text-[10px] text-faint">SL</span>
-                            <select defaultValue="1" className="rounded border border-line bg-surface px-1.5 py-1 text-[10.5px] text-ink/80 outline-none focus:border-brand">
-                              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-                            </select>
-                          </span>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-                <p className="mt-1 text-[10.5px] leading-relaxed text-faint">Included, not bundled: the customer sees ONE line “Tin Top Job” on the quotation. Paying it fires each include as an ops task at the quantity set here.</p>
-              </div>
-              )}
-
-            </>
-          )}
-          {type === 'placement' && (
-            <>
-              {/* Options come from the Placements registry — the same list the
-                  jobseeker site renders, so a sale can't invent a slot. */}
-              <SelectField
-                label="Placement slot"
-                req
-                value={`${PLACEMENTS[0].name} — ${PLACEMENTS[0].page} (${PLACEMENTS[0].size})`}
-                options={PLACEMENTS.filter((p) => p.route !== 'tier').map((p) => `${p.name} — ${p.page} (${p.size})`)}
-                extra={<span className="ml-1 font-normal text-faint">— tier-driven areas are excluded; they aren’t bookable</span>}
-              />
-              {/* WHAT fills the slot — decides what publishing will ask for. "Job
-                  hiển thị trên trang chủ" is a placement whose content is a JOB, not
-                  a banner: same booking mechanics, no creative upload. */}
-              <div>
-                <FLabel req>Nội dung hiển thị</FLabel>
-                <div className="grid gap-1.5 sm:grid-cols-3">
-                  {(Object.keys(SLOT_CONTENT) as SlotContent[]).map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setContent(c)}
-                      className={cn('rounded-lg border px-2.5 py-1.5 text-left transition-colors', content === c ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/30')}
-                    >
-                      <span className={cn('block text-[11.5px] font-medium', content === c ? 'text-brand' : 'text-ink')}>{SLOT_CONTENT[c].vi}</span>
-                      <span className="block text-[10px] leading-tight text-faint">{SLOT_CONTENT[c].needs}</span>
-                    </button>
-                  ))}
-                </div>
-                {content === 'job' && (
-                  <p className="mt-1 rounded-md bg-canvas/70 px-2.5 py-1.5 text-[10.5px] leading-relaxed text-muted">
-                    Hai đồng hồ, đừng nhầm: job chạy <b className="text-ink/70">30 ngày</b> theo tin đăng; booking này chỉ giữ chỗ
-                    trang chủ <b className="text-ink/70">10 ngày</b>. Hết booking, job vẫn chạy tiếp trên trang tìm kiếm.
-                  </p>
-                )}
-              </div>
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <LField label="Thời gian hiển thị (days)" req value="10 ngày" select />
-                <LField label="Slots consumed" value="1 of 6 in rotation" />
-              </div>
-
-              {/* The pool cap is 6, so the only question sales actually has is
-                  "is this slot free when the customer wants it?". Answering that at
-                  the point of sale is what stops overselling. */}
-            </>
-          )}
-          {type === 'cv' && (
-            <>
-              <div className="grid gap-3.5 sm:grid-cols-2">
+            {type === 'placement' && (
+              <>
+                {/* From the Placements registry — the same list the jobseeker site
+                    renders, so a sale cannot invent a slot. */}
+                <SelectField
+                  label="Placement slot"
+                  req
+                  value={`${PLACEMENTS[0].name} — ${PLACEMENTS[0].page} (${PLACEMENTS[0].size})`}
+                  options={PLACEMENTS.filter((p) => p.route !== 'tier').map((p) => `${p.name} — ${p.page} (${p.size})`)}
+                  extra={<span className="ml-1 font-normal text-faint">— tier-driven areas are excluded; they aren’t bookable</span>}
+                />
                 <div>
-                  <FLabel req>Amount</FLabel>
-                  <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" placeholder="50" className="w-full rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] outline-none placeholder:text-faint focus:border-brand" />
+                  <FLabel req>What fills the slot</FLabel>
+                  <div className="grid gap-1.5 sm:grid-cols-3">
+                    {(Object.keys(SLOT_CONTENT) as SlotContent[]).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setContent(c)}
+                        className={cn('rounded-lg border px-2.5 py-1.5 text-left transition-colors', content === c ? 'border-brand bg-brand-soft' : 'border-line hover:border-ink/30')}
+                      >
+                        <span className={cn('block text-[11.5px] font-medium', content === c ? 'text-brand' : 'text-ink')}>{SLOT_CONTENT[c].vi}</span>
+                        <span className="block text-[10px] leading-tight text-faint">{SLOT_CONTENT[c].needs}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <LField label="Display duration (days)" req value="10" select />
+                  <LField label="Slots consumed" value="1 of 6 in rotation" />
+                </div>
+              </>
+            )}
+
+            {type === 'cv' && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <FLabel req>CVs unlocked</FLabel>
+                  <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" placeholder="50" className={inputCls} />
+                  <Hint>How many CVs one purchase opens.</Hint>
                 </div>
               </div>
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <LField label="Validity" req value="30 days" select hint="Deck sells 30-day and 90-day packs." />
-              </div>
-            </>
-          )}
-          {type === 'service' && (
-            <>
-              {/* What ONE unit of this service delivers. Quantity + unit rather than a
-                  hardcoded label, so the same type covers a fanpage post, an email
-                  send and a banner without needing a new product type each time. */}
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <LField label="Số lượng" req value="1" />
-                <LField label="Đơn vị" req value="bài đăng" select hint="bài đăng · email · lượt gửi · banner" />
-              </div>
-              <p className="rounded-md bg-brand-soft px-3 py-2 text-[11px] leading-relaxed text-brand">
-                Paying this does <b>not</b> auto-provision quota. It opens a fulfilment task (Requested → Scheduled → Delivered) and needs proof-of-delivery before the line counts as fulfilled.
-              </p>
-            </>
-          )}
+            )}
 
-          <Section title="4 · Pricing" />
-          {/* HOW the product reaches a job, stored rather than inferred from price:
-              a promo line can be 0 ₫ and still be consumed from a PO, so deriving
-              "postable anytime" from price == 0 would turn every freebie into an
-              unlimited loophole. Job-posting products only. */}
-          {/* One product, a price PER SEGMENT — this is what replaces the CRM's
-              separate "… SMEs / … Enterprise / … New 2024" records, so what a
-              product grants is defined once. The record shows the same three rows. */}
-          {/* ONE price, every type. Segment pricing (SME / Enterprise / Standard) was
-              here but is out of scope for now — see the note in the record. An Add-on
-              is never quoted, so its figure is labelled internal rather than list. */}
-          {/* The free tier lives on the PRODUCT, not on the posting screen: the posting
-              form's "Free job" option is simply the products carrying this flag. */}
-          <label className="flex cursor-pointer items-start gap-2 text-[12px]">
-            <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>
-              <span className={cn('font-medium', free ? 'text-brand' : 'text-ink')}>Free product</span>
-              <span className="mt-0.5 block text-[10.5px] leading-relaxed text-faint">
-                Price 0, postable by HQ for any company with no PO and no quota.
+            {type === 'service' && (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <LField label="Quantity" req value="1" />
+                  {/* Was "Unit" — renamed so it is not mistaken for the selling unit
+                      above. This one is how the ops team counts the work. */}
+                  <LField label="Delivered as" req value="bài" select hint="How the ops team counts the work: bài · email · lần. Was “Unit”." />
+                </div>
+                <p className="rounded-md bg-brand-soft px-3 py-2 text-[11px] leading-relaxed text-brand">
+                  Paying this does <b>not</b> grant quota. It opens a task for the ops team, which needs proof of delivery before the line counts as done.
+                </p>
+              </>
+            )}
+          </Card>
+
+          <div className="flex justify-end pb-2">{actions}</div>
+        </div>
+
+        {/* Right column ─────────────────────────────────────────────────────── */}
+        <aside className="w-full space-y-4 lg:sticky lg:top-24 lg:w-[330px] lg:shrink-0">
+          <section className="rounded-xl border border-line bg-surface p-4">
+            <h4 className="mb-2.5 text-[13.5px] font-semibold">Status</h4>
+            <Seg value={status} onChange={setStatus} options={[['Active', 'Active'], ['Inactive', 'Inactive']] as const} />
+            <Hint>{status === 'Active' ? 'Can be quoted and ordered.' : 'Hidden from quotations. Past orders still resolve.'}</Hint>
+            <label className="mt-3 flex cursor-pointer items-start gap-2 border-t border-line-soft pt-3 text-[12px]">
+              <input type="checkbox" checked={trial} onChange={(e) => setTrial(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                <span className={cn('font-medium', trial ? 'text-brand' : 'text-ink')}>Trial product</span>
+                <span className="block text-[10.5px] text-muted">{trial ? 'Shown ONLY in a Trial-package quotation.' : 'Shown in every quotation except Trial-package ones.'}</span>
               </span>
-            </span>
-          </label>
+            </label>
+          </section>
 
-          <div>
-            <FLabel req={!free}>
-              Price (₫)
-              {free && <span className="ml-1 font-normal text-faint">a free product costs 0 — turn the toggle off to set a price</span>}
-            </FLabel>
-            <input
-              value={free ? '0' : price}
-              onChange={(e) => setPrice(e.target.value)}
-              disabled={free}
-              inputMode="numeric"
-              placeholder="3700000"
-              className="w-full rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] outline-none placeholder:text-faint focus:border-brand disabled:bg-canvas/60 disabled:text-muted"
-            />
-            <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
-              {priceNum > 0 && <span className="text-ink/70">{vnd(priceNum)} ₫ · </span>}
-              {free
-                ? 'Price is 0. HQ can post this for any company with no purchase order and no quota — it fills the “Free job” option on the posting screen. Employers never see it on the company site.'
-                : 'The catalogue list price. A quotation may discount from it; this is the anchor.'}
-            </p>
-          </div>
-          {type === 'cv' && (
-            <p className="rounded-md bg-canvas/70 px-3 py-2 text-[11px] text-muted">
-              Average per CV: <b className="text-ink/80">{perCv ? `~${vnd(perCv)} ₫ / CV` : '— enter price and amount'}</b> — computed, never typed. This is the number the deck sells on.
-            </p>
-          )}
-        </div>
+          {/* What prints on the quotation, PO and invoice — the reason the unit is
+              required: a missing unit printed "—" on 54 of 128 staging products. */}
+          <section className="rounded-xl border border-line bg-surface p-4">
+            <h4 className="mb-2.5 text-[13.5px] font-semibold">On the quotation</h4>
+            <div className="overflow-hidden rounded-lg border border-line">
+              <div className="grid grid-cols-[1.3fr_1fr_1.1fr] bg-canvas/60 px-2.5 py-1.5 text-[9.5px] font-semibold uppercase tracking-wide text-muted">
+                <span>Dịch vụ</span>
+                <span className="whitespace-nowrap">Đơn vị tính</span>
+                <span className="text-right">Đơn giá</span>
+              </div>
+              <div className="grid grid-cols-[1.3fr_1fr_1.1fr] items-start px-2.5 py-2 text-[11.5px]">
+                <span className={cn('min-w-0 break-words', !name.trim() && 'text-faint')}>{name.trim() || 'Product name'}</span>
+                <span>
+                  {unit || '—'}
+                  {unitEn && <span className="block text-[9.5px] text-muted">{unitEn}</span>}
+                </span>
+                <span className="whitespace-nowrap text-right font-semibold">{priceNum ? `${vnd(priceNum)} đ` : free ? '0 đ' : '—'}</span>
+              </div>
+            </div>
+            <Hint>Same words print on the quotation, PO and invoice.</Hint>
+          </section>
 
-        <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3.5">
-          <button onClick={onClose} className="rounded-lg border border-line px-4 py-2 text-[13px] font-medium text-muted hover:border-ink/40">Cancel</button>
-          <button onClick={onClose} disabled={!valid} className="rounded-lg bg-brand px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">Save</button>
-        </div>
+          <section className="rounded-xl border border-line bg-surface p-4 text-[12px]">
+            <h4 className="mb-2 text-[13.5px] font-semibold">Summary</h4>
+            {([
+              ['Type', typeLabel],
+              ['Sold as', jobAddon ? `Add-on · ${addonKind === 'label' ? (badge === 'hot' ? 'Hot job label' : 'Super star label') : 'Display placement'}` : 'Main'],
+              ['Code', code || '—'],
+            ] as const).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3 py-1">
+                <span className="text-muted">{k}</span>
+                <span className="text-right font-medium">{v}</span>
+              </div>
+            ))}
+          </section>
+        </aside>
       </div>
+
+      {/* Leaving with unsaved changes asks first — the popup never needed this,
+          the page does (SRM-2145). */}
+      {confirmLeave && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
+          <div className="w-full max-w-[380px] rounded-xl border border-line bg-surface p-5 shadow-2xl">
+            <p className="text-[14px] font-semibold">Discard changes?</p>
+            <p className="mt-1 text-[12px] text-muted">This product hasn’t been saved. Leaving now loses what you entered.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setConfirmLeave(false)} className="rounded-lg border border-line px-3.5 py-1.5 text-[12.5px] font-medium text-muted hover:border-ink/40">Keep editing</button>
+              <button onClick={onClose} className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-[12.5px] font-semibold text-white hover:opacity-90">Discard</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

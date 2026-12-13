@@ -25,7 +25,7 @@ import { GlobalCompanySearch } from './admin/screens/companies/search'
    lines that only open on a click, so they follow the screens and load on
    demand rather than riding along with the shell. */
 const NewPackageModal = lazy(() => import('./admin/screens/products/newPackage').then((m) => ({ default: m.NewPackageModal })))
-const NewProductModal = lazy(() => import('./admin/screens/products/newProduct').then((m) => ({ default: m.NewProductModal })))
+const NewProductPage = lazy(() => import('./admin/screens/products/newProduct').then((m) => ({ default: m.NewProductPage })))
 const NewQuotationModal = lazy(() => import('./admin/screens/sales/newQuotation').then((m) => ({ default: m.NewQuotationModal })))
 const AdminPipeline = lazy(() => import('./admin/screens/sales/pipeline').then((m) => ({ default: m.AdminPipeline })))
 import { ActivityLogButton } from './adminActivityLog'
@@ -649,6 +649,14 @@ export function AdminWireframe() {
 
           {/* Content preview */}
           <div className="min-w-0 flex-1 bg-surface">
+            {/* New product is a PAGE (SRM-2145), so it takes the content area
+                instead of floating over the list. Tied to the Products screen: moving
+                to another page in the sidebar leaves the form behind. */}
+            {creating === 'admin-catalog' && active.item.specId === 'admin-catalog' ? (
+              <Suspense fallback={<ScreenLoading />}>
+                <NewProductPage onClose={() => setCreating(null)} />
+              </Suspense>
+            ) : (
             <div className="p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h3 className="text-[17px] font-semibold">{active.item.label}</h3>
@@ -729,12 +737,12 @@ export function AdminWireframe() {
                 </>
               )}
             </div>
+            )}
           </div>
 
           {/* No placeholder: a create form is an overlay, so showing a spinner
               where the page is would be worse than the form arriving a beat later. */}
           <Suspense fallback={null}>
-            {creating === 'admin-catalog' && <NewProductModal onClose={() => setCreating(null)} />}
             {creating === 'admin-bundles' && <NewPackageModal onClose={() => setCreating(null)} />}
             {creating === 'admin-quotes' && <NewQuotationModal onClose={() => setCreating(null)} />}
           </Suspense>

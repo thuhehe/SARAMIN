@@ -154,7 +154,7 @@ export function PublishBannerModal({ banner, onClose }: { banner: Banner | null;
                   className="w-full rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] text-ink"
                 >
                   <option value="">— Chọn vị trí —</option>
-                  {CATALOG.filter((c) => c.type === 'Placement booking' && c.role !== 'Add-on').map((c) => (
+                  {CATALOG.filter((c) => c.type === 'Boosting' && c.role !== 'Add-on').map((c) => (
                     <option key={c.sku} value={c.sku}>{c.name}</option>
                   ))}
                 </select>

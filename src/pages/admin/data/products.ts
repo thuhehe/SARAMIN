@@ -419,7 +419,7 @@ export const PENDING_SEED: PendingFile[] = [
 export const PRODUCT_TYPES = [
   { id: 'job', label: 'Job posting', blurb: 'A posting tier — publishing a job spends one slot', eg: 'Basic · Basic Plus · Distinction · Top Job' },
   { id: 'cv', label: 'CV search', blurb: 'Unlock quota + validity, spent per CV opened', eg: 'COMBO 30 / 50 / 100 / 300' },
-  { id: 'placement', label: 'Placement booking', blurb: 'A time window on a slot, capacity-capped', eg: 'Main banner · Công ty nổi bật · Adsense · Popup' },
+  { id: 'placement', label: 'Boosting', blurb: 'A time window on a slot, capacity-capped', eg: 'Main banner · Công ty nổi bật · Adsense · Popup' },
   { id: 'service', label: 'Manual service', blurb: 'Ops fulfils it — creates a task, not an entitlement', eg: 'Fanpage post · Email marketing' },
 ] as const
 export type ProductTypeId = (typeof PRODUCT_TYPES)[number]['id']
@@ -521,15 +521,15 @@ export const CATALOG: { sku: string; name: string; type: string; role: ProductRo
   { sku: 'CV-300', name: 'COMBO 300 — mở CV', type: 'CV search', role: 'Main', price: '20,000,000 ₫', fulfilment: '300 lượt · 90 ngày · ~67.000/CV', status: 'Active' },
   { sku: 'CV-SOURCING', name: 'CV sourcing + giới thiệu', type: 'CV search', role: 'Add-on', price: '— nội bộ', fulfilment: '10 lượt · theo gói cha', status: 'Active' },
 
-  // ── Placement booking ─────────────────────────────────────────────────────
-  { sku: 'PLC-HOMEHERO', name: 'Main Banner — Home hero', type: 'Placement booking', role: 'Main', price: '— price TBC', fulfilment: '1536×371 · 1 of 6 · rotate 3s', status: 'Inactive', content: 'banner' },
-  { sku: 'PLC-FEATURECO', name: 'Feature company (logo)', type: 'Placement booking', role: 'Main', price: '— price TBC', fulfilment: '6 logo · tối đa 12', status: 'Inactive', content: 'company' },
-  { sku: 'PLC-TOPCOMPANY', name: 'Công ty nổi bật', type: 'Placement booking', role: 'Main', price: '10,000,000 ₫ ⓒ', fulfilment: '10 ngày · Home · logo + cover', status: 'Active', content: 'company' },
-  { sku: 'PLC-HOTJOBS', name: 'Công việc Hot hôm nay', type: 'Placement booking', role: 'Main', price: '5,000,000 ₫ ⓒ', fulfilment: '10 ngày · 4 vị trí', status: 'Active', content: 'job' },
-  { sku: 'PLC-ADS-HOME', name: 'Banner adsense — Home', type: 'Placement booking', role: 'Main', price: '— price TBC', fulfilment: '1260×120 · 1 of 6', status: 'Inactive', content: 'banner' },
-  { sku: 'PLC-ADS-SEARCH', name: 'Banner adsense — Search', type: 'Placement booking', role: 'Main', price: '— price TBC', fulfilment: '425×160 · không giới hạn', status: 'Inactive', content: 'banner' },
-  { sku: 'PLC-SEARCH-HLCO', name: 'Highlight Company — Search', type: 'Placement booking', role: 'Main', price: '— price TBC', fulfilment: '1 công ty · không giới hạn', status: 'Inactive', content: 'company' },
-  { sku: 'PLC-POPUP', name: 'Homepage pop-up', type: 'Placement booking', role: 'Main', price: '— price TBC', fulfilment: '1 popup · theo chiến dịch', status: 'Inactive', content: 'banner' },
+  // ── Boosting (was Placement booking) ─────────────────────────────────────────────────────
+  { sku: 'PLC-HOMEHERO', name: 'Main Banner — Home hero', type: 'Boosting', role: 'Main', price: '— price TBC', fulfilment: '1536×371 · 1 of 6 · rotate 3s', status: 'Inactive', content: 'banner' },
+  { sku: 'PLC-FEATURECO', name: 'Feature company (logo)', type: 'Boosting', role: 'Main', price: '— price TBC', fulfilment: '6 logo · tối đa 12', status: 'Inactive', content: 'company' },
+  { sku: 'PLC-TOPCOMPANY', name: 'Công ty nổi bật', type: 'Boosting', role: 'Main', price: '10,000,000 ₫ ⓒ', fulfilment: '10 ngày · Home · logo + cover', status: 'Active', content: 'company' },
+  { sku: 'PLC-HOTJOBS', name: 'Công việc Hot hôm nay', type: 'Boosting', role: 'Main', price: '5,000,000 ₫ ⓒ', fulfilment: '10 ngày · 4 vị trí', status: 'Active', content: 'job' },
+  { sku: 'PLC-ADS-HOME', name: 'Banner adsense — Home', type: 'Boosting', role: 'Main', price: '— price TBC', fulfilment: '1260×120 · 1 of 6', status: 'Inactive', content: 'banner' },
+  { sku: 'PLC-ADS-SEARCH', name: 'Banner adsense — Search', type: 'Boosting', role: 'Main', price: '— price TBC', fulfilment: '425×160 · không giới hạn', status: 'Inactive', content: 'banner' },
+  { sku: 'PLC-SEARCH-HLCO', name: 'Highlight Company — Search', type: 'Boosting', role: 'Main', price: '— price TBC', fulfilment: '1 công ty · không giới hạn', status: 'Inactive', content: 'company' },
+  { sku: 'PLC-POPUP', name: 'Homepage pop-up', type: 'Boosting', role: 'Main', price: '— price TBC', fulfilment: '1 popup · theo chiến dịch', status: 'Inactive', content: 'banner' },
 
   // ── Manual service ────────────────────────────────────────────────────────
   { sku: 'SVC-FB-TOPDEV', name: 'Bài đăng Facebook (fanpage TopDev)', type: 'Manual service', role: 'Main', price: '4,000,000 ₫ ⓒ', fulfilment: '1 bài đăng · 176k follower', status: 'Active' },

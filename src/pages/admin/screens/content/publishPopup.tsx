@@ -110,7 +110,7 @@ export function PublishPopupModal({ popup, onClose }: { popup: Popup | null; onC
                 <FLabel req>Placement</FLabel>
                 <select value={sku} onChange={(e) => setSku(e.target.value)} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-[12.5px] text-ink">
                   <option value="">— Chọn vị trí —</option>
-                  {CATALOG.filter((c) => c.type === 'Placement booking' && c.role !== 'Add-on').map((c) => <option key={c.sku} value={c.sku}>{c.name}</option>)}
+                  {CATALOG.filter((c) => c.type === 'Boosting' && c.role !== 'Add-on').map((c) => <option key={c.sku} value={c.sku}>{c.name}</option>)}
                 </select>
               </div>
               <div>

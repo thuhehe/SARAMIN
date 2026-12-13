@@ -43,7 +43,7 @@ export const productsPackages: BuildModule = {
         rows: [
           ['Job posting', 'Basic · Basic Plus · Distinction · Top Job', 'N posting slots; publishing a job spends one. THIS product is the tier definition — display days, refresh cadence, styling and the placements it feeds all live on it.'],
           ['CV search', 'COMBO 30 / 50 / 100 / 300', 'Unlock quota + validity, decremented per CV opened.'],
-          ['Placement booking', 'Main banner · Công ty nổi bật · Top Companies · adsense (home + search) · Highlight Company (search) · homepage pop-up', 'A time window on a named slot, capacity-capped — needs an availability calendar. Only for slots a customer can BOOK standalone.'],
+          ['Boosting (was Placement booking)', 'Main banner · Công ty nổi bật · Top Companies · adsense (home + search) · Highlight Company (search) · homepage pop-up', 'A time window on a named slot, capacity-capped — needs an availability calendar. Only for slots a customer can BOOK standalone.'],
           ['Manual service', 'Facebook fanpage post · Email Marketing / Job Alert banner', 'Ops fulfils it — opens a task (Requested → Scheduled → Delivered) with proof, NOT an auto-provisioned entitlement.'],
         ],
       },
@@ -187,6 +187,61 @@ export const productsPackages: BuildModule = {
       detail: {
         requirements: [
           {
+            label: 'Đơn vị tính — bắt buộc, theo loại sản phẩm',
+            text: 'Every product must have a **Selling unit** (*Đơn vị tính*), and the form offers only the units that fit its type. The unit prints in the Đơn vị tính column of the quotation, the PO and the e-invoice; its English name prints as a small second line on the quotation and the PO. Decided with Thu 11–13/12/2026 — ticket **SRM-2144**.\n\nWhy: 54 of 128 products on staging had no unit, so their quotation lines printed “—”, and Slot and Bài đăng printed with no English line at all.',
+            table: {
+              cols: ['Type', 'Units offered (VI · EN)', 'Default'],
+              rows: [
+                ['Job posting (Main and Add-on)', 'Tin · post · Gói · package', 'Tin'],
+                ['CV search', 'Gói · package', 'Gói'],
+                ['Boosting', 'Slot · slot', 'Slot'],
+                ['Manual service', 'Bài đăng · article · **Lần · time** (new) · Gói · package', 'Bài đăng'],
+              ],
+            },
+            items: [
+              'Required on create AND on edit. Changing the type on the form resets the unit to the new type’s default.',
+              'The server refuses a missing unit, or one that does not belong to the type (400). The filtered picker is a courtesy to the operator, never the control itself.',
+              'The Vietnamese word on the invoice never changes — Slot stays “Slot”, not “Vị trí” (decided 13/12). Only the English line is added where it was missing: Slot → slot, Bài đăng → article.',
+              '**Lần · time** is new (13/12): for a service sold per run, e.g. an email send. Ops already counts that work in “lần”.',
+              'Every unit prints both lines on the quotation and the PO PDF, including documents created before the change: the English line is looked up from the Vietnamese word already saved on the line.',
+              'Existing products with no unit: Job posting, CV search and Boosting get their type’s default. Manual service is NOT filled in automatically — its list (21 rows on staging) goes to Thu to choose, together with the products whose unit does not fit their type (3 on staging).',
+              'No Tuần / Tháng units: a Boosting product already carries its own number of days, so a time unit would state the length twice and could contradict it (a “Tháng” unit on a 7-day product).',
+              'Not the same field as Manual service’s **Delivered as** (bài · email · lần): that one is how ops counts the work; this one is how the line is sold.',
+            ],
+          },
+          {
+            label: 'Add-on chỉ cho Job posting · Placement booking đổi tên Boosting',
+            text: 'Only a **Job posting** product can be sold as an **Add-on** — a label on the job, or a premium display position. CV search, Boosting and Manual service are always Main: the form does not show the Role control for them, and the server refuses an Add-on of any other type (400). Ticket **SRM-2144**.',
+            items: [
+              'Switching a Job-posting Add-on to another type on the form resets it to Main and drops Add-on type and Label.',
+              'Existing data: staging has one CV-search Add-on (“CV SEARCH NEW TEST”). It is listed, not fixed automatically, and production is checked before the server-side block is switched on.',
+              'The type **Placement booking is renamed Boosting** everywhere it shows in Admin — the product form, the Products list filter and Type column, Legacy product mapping, the quotation product picker. The label only: the stored value and the code prefix **PLB** stay, so existing codes, exports and reports keep matching.',
+            ],
+          },
+          {
+            label: 'Tạo / sửa sản phẩm là một trang, không phải popup',
+            text: 'New product, Edit and Duplicate open a full page instead of a popup. The popup had grown to 1,854 px of form inside a 582 px frame — price and selling unit sat about 1,300 px apart, and one “Identity” group held seven unrelated fields — so the August 2026 reason for making it a popup (“a product never filled a page”) no longer holds. Ticket **SRM-2145**, built after SRM-2144.\n\n**UI only.** The API, the fields sent, what is required and what is locked do not change; the existing form is moved onto the page and regrouped, not rewritten.',
+            table: {
+              cols: ['Action', 'Address'],
+              rows: [
+                ['New product', '/system/products/new'],
+                ['Edit', '/system/products/<id>'],
+                ['Duplicate', '/system/products/new?from=<id>'],
+                ['Old link ?product=<id>', 'Redirects to /system/products/<id>'],
+              ],
+            },
+            items: [
+              'Left column: **1 Product type · 2 Basics · 3 Price & unit · 4 Validity · 5** a block per type (Display / CV access / Booking / Delivery). Right column, sticky: **Status · Trial product · On the quotation** (a live preview of the printed line) **· Summary**. Below 1024 px the right column drops under the left.',
+              'Type becomes one row of four buttons with a one-line description. Role becomes “Sold as”, Job posting only. Selling unit sits beside Price. Status and Trial move to the right column. The VI / EN description tabs become two boxes side by side. Manual service “Unit” is renamed “Delivered as”.',
+              'Leaving with unsaved changes asks “Discard changes?” — never after a successful Save, never when nothing changed.',
+              'Save, Cancel and Back return to the Products list with the same filters and page.',
+              'Opening a link directly or pressing F5 loads the product by id; an unknown id shows “Not found”. Moving from product A to product B (the “granted with this” chip) rebuilds the form, so nothing of A remains.',
+              'Kept exactly: the code generated from type + name, the invoice locks on Type / Role / Add-on type (SRM-2044), every required field, the Ladder position picker, Placement slots, Includes.',
+              'The page REPLACES the popup — there is no second editor. Packages lost a second edit page for exactly that reason (SRM-655).',
+            ],
+            warn: 'Must never change what is saved. Before review, on staging: Save each sample product untouched in the popup and in the page — the request bodies must be identical. Samples: Job posting Main · Add-on Label · Add-on Display placement · CV search · Boosting · Manual service · a Draft · an invoiced product · one with a Korean name. Hidden fields are the trap: dropping the original status once turned a Draft into Archived on a price edit.',
+          },
+          {
             label: 'Sản phẩm dùng thử — a checkbox, not a discount',
             text: 'A product can be flagged **Sản phẩm dùng thử / Trial product** on the create form. It is a third visibility axis alongside role: role says whether a product can be quoted on its own, and this says **which quotations** may contain it at all. The switch on the other side is the quotation’s **Discount programme** — set it to **Trial package** (*Gói dùng thử*) and the service picker offers trial products and NOTHING else; leave it on anything else and it offers no trial product at all.',
             table: {
@@ -266,7 +321,7 @@ export const productsPackages: BuildModule = {
                something an operator can go and fill in. */
             group: 'New product — Type',
             items: [
-              { name: 'Type', type: 'radio (4 values)', required: true, notes: 'Job posting · CV search · Placement booking · Manual service. On screen: “decides what this SKU grants — and which fulfilment fields appear below”. FOUR, not five: Add-on is a ROLE, not a type (see the next group) — an email blast is a Manual service whether it is sold alone or attached, so attachability describes how a thing is SOLD, not what it is.' },
+              { name: 'Type', type: 'radio (4 values)', required: true, notes: 'Job posting · CV search · Boosting (renamed from “Placement booking”, SRM-2144) · Manual service. On screen: “decides what this SKU grants — and which fulfilment fields appear below”. FOUR, not five: Add-on is a ROLE, not a type (see the next group) — an email blast is a Manual service whether it is sold alone or attached, so attachability describes how a thing is SOLD, not what it is.' },
             ],
           },
           {
@@ -274,8 +329,8 @@ export const productsPackages: BuildModule = {
             items: [
               { name: 'Name', type: 'i18n string', required: true, notes: 'Vietnamese required (placeholder: “e.g. Tin Top Job”), English optional. Printed on the quotation, the PO and the invoice.' },
               { name: 'Product ID', type: 'string', required: true, notes: 'THE SKU, under its on-screen name. Generated from the type and name, editable only when a specific code is needed. Shape TYPE-CAPABILITY (JOB-BASIC, CV-050, PLC-HOMEHERO, ADD-POPULARJOBS, SVC-FB-TOPDEV) so a row is self-describing in an export or a support ticket. LOCKED once the product has been sold — it is printed on those orders — and it must survive a rename: the name is marketing copy, this is the reference.' },
-              { name: 'Selling unit', type: 'enum (picker)', notes: 'The unit this is counted in — tin, lượt, gói. Printed as the quotation’s Đơn vị tính column and copied onto the PO and the invoice. DISPLAY ONLY: nothing computes from it, which is why it is not the same field as the fulfilment quantities below.' },
-              { name: 'Role', type: 'radio (Main · Add-on)', required: true, notes: 'MAIN — “sold on its own — quotable and orderable, never inside another product”. ADD-ON — “attaches on top of a main posting — quotable on its own line, and spends its own order line”. An add-on IS sold like any other product: the quotation’s service picker lists it under its own Add-ons group at its own price. What differs is where it lands — the posting screen keeps add-ons disabled until a PO and a main product are chosen.' },
+              { name: 'Selling unit', type: 'enum (picker)', required: true, notes: 'REQUIRED and filtered by type (SRM-2144): Job posting Tin · post / Gói · package · CV search Gói · package · Boosting Slot · slot · Manual service Bài đăng · article / Lần · time / Gói · package — the first is the default. Printed as the quotation’s Đơn vị tính column (VI word + small EN line) and copied onto the PO and the invoice. DISPLAY ONLY: nothing computes from it, which is why it is not the same field as the fulfilment quantities below.' },
+              { name: 'Role', type: 'radio (Main · Add-on)', required: true, notes: 'JOB POSTING ONLY (SRM-2144): hidden for the other three types, which always save Main; on the page it reads “Sold as”. MAIN — “sold on its own — quotable and orderable, never inside another product”. ADD-ON — “attaches on top of a main posting — quotable on its own line, and spends its own order line”. An add-on IS sold like any other product: the quotation’s service picker lists it under its own Add-ons group at its own price. What differs is where it lands — the posting screen keeps add-ons disabled until a PO and a main product are chosen.' },
               { name: 'Add-on type', type: 'enum', notes: 'Add-on role only. LABEL — a badge printed on the posting (Hot job · Super star, from Master data); DISPLAY PLACEMENT — puts the job in a premium position, and consumes that area’s finite capacity exactly as a booking does.' },
               { name: 'Trial product', type: 'checkbox', notes: 'Default OFF: “ordinary product — appears in every quotation EXCEPT a Trial-package quotation”. ON: it appears in exactly ONE place — a quotation whose Discount programme is set to Trial package (Gói dùng thử) — and nowhere else. A VISIBILITY AXIS, NOT A DISCOUNT: the product still carries its own low price and goes on a purchase order; what changes is that its activation window is 3 months instead of 12. See the “Sản phẩm dùng thử” rule block.' },
               { name: 'Status', type: 'radio (Active · Inactive)', required: true, notes: 'Only Active can be quoted or sold. Inactive covers BOTH a product still being written and one withdrawn from sale, and every past order, entitlement and report that references it still resolves — this is the replacement for deleting a product. Activating is refused while the fulfilment is incomplete, and the message names the missing field.' },
@@ -298,8 +353,8 @@ export const productsPackages: BuildModule = {
               { name: 'Placement slots', type: 'row[]', notes: 'Job posting. “Where a job of this tier appears, and for how much of its display window.” Areas come from the Placements registry; coverage per area is Whole display window or First N days. THIS IS THE TIER DEFINITION — there is no separate tier screen, so what Top Job grants is defined here and only here.' },
               { name: 'Includes', type: 'ref[] → Product', notes: 'Job posting. “Products granted with this one. The customer sees a single line — this is not a package.” One quotation line, one price; each include is still provisioned separately. Use a Package when the customer should see the parts priced together.' },
               { name: 'Credit amount · Validity', type: 'int · enum (30 · 90 days)', notes: 'CV search. Credit amount is how many CVs one purchase unlocks. Validity is the term the customer buys, and it runs from the moment they press Kích hoạt. There is deliberately NO “Must be used within” field here: the activation window is fixed at 12 months from the invoice (3 for a trial) by T&C §4 and is not set per product.' },
-              { name: 'Placement · Duration (days) · Slots consumed', type: 'ref · int · int', notes: 'Placement booking. Only ACTIVE placements are offered — booking an inactive display area would have nowhere to render. Slots consumed is how many of that area’s pool one sale occupies (1 of 6 on the hero); blank means 1.' },
-              { name: 'Quantity · Unit', type: 'int · enum', notes: 'Manual service. Ops fulfils it by hand, so it provisions no entitlement at all — it opens a task. Unit is how an ops task for this service is counted (a post, a send); Quantity is how many the purchase owes.' },
+              { name: 'Placement · Duration (days) · Slots consumed', type: 'ref · int · int', notes: 'Boosting. Only ACTIVE placements are offered — booking an inactive display area would have nowhere to render. Slots consumed is how many of that area’s pool one sale occupies (1 of 6 on the hero); blank means 1.' },
+              { name: 'Quantity · Unit', type: 'int · enum', notes: 'Manual service. Ops fulfils it by hand, so it provisions no entitlement at all — it opens a task. Unit is how an ops task for this service is counted (bài · email · lần); Quantity is how many the purchase owes. Labelled “Delivered as” on the page (SRM-2145) so it is not mistaken for the Selling unit.' },
             ],
           },
           {
@@ -362,7 +417,7 @@ export const productsPackages: BuildModule = {
           },
         ],
         behaviors: [
-          'Choosing a type shows only the fulfilment fields that type uses, and the entitlement preview updates as they are filled.',
+          'Choosing a type shows only the fulfilment fields that type uses, resets the selling unit to that type’s default, and the entitlement preview updates as they are filled.',
           'Activating validates that the fulfilment is complete — a product cannot become sellable while it is ambiguous about what the buyer receives.',
           'Editing the price of a product that has never been sold edits in place; editing the price of a sold product creates a new version with an effective date.',
           'Existing orders and entitlements keep the product version they were sold at, so an old order never silently reprices.',
@@ -372,6 +427,8 @@ export const productsPackages: BuildModule = {
         ],
         rules: [
           'Only an Active product can be quoted, ordered or provisioned.',
+          'Every product has a selling unit, and it must be one of its type’s units — refused server-side otherwise (SRM-2144).',
+          'Only a Job posting product can be an Add-on; any other type is always Main (SRM-2144).',
           'A product SKU is immutable once the product has been sold, because quotations, orders and invoices reference it. Renaming the product is always allowed — that is the point of having a SKU.',
           'A price change on a sold product creates a new version; historical prices are never rewritten.',
           'Fulfilment must be complete before activation: quota and validity for quota-bearing types, a placement + period for placements, attachesTo + capacity for add-ons, SLA + owning team for manual services.',
@@ -392,6 +449,8 @@ export const productsPackages: BuildModule = {
           'Activation blocked (incomplete fulfilment)',
           'Sold product (price is version-only)',
           'Validation errors',
+          'Product not found (unknown id in the link)',
+          'Leaving with unsaved changes',
         ],
         backend: {
           dataModel: [
@@ -427,6 +486,8 @@ export const productsPackages: BuildModule = {
           'An Inactive product never appears in a quotation or on the company purchasing surface.',
           'Deactivating a product leaves every past order and entitlement resolvable.',
           'A paid order for each of the four types provisions the correct entitlement with the correct quota and validity.',
+          'Every quotation and PO line prints its unit in Vietnamese with the English name under it — quotations created before the change included.',
+          'Saving a product untouched on the product page sends exactly what the popup sent.',
         ],
         openQuestions: [
           'Who owns catalogue pricing — is a price change an ops action, or does it need approval?',
